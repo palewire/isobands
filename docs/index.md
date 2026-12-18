@@ -238,21 +238,9 @@ The map shows land-surface temperatures captured by NASA satellites on August 12
 </div>
 ```
 
-## API reference
-
-```{eval-rst}
-.. autofunction:: isobands.check
-
-.. autoclass:: isobands.CheckReport
-   :members:
-
-.. autoclass:: isobands.CheckResult
-
-.. autofunction:: isobands.from_raster
-```
-
 ## Links
 
+- [API reference](api.md)
 - [Source code](https://github.com/palewire/isobands)
 - [Issue tracker](https://github.com/palewire/isobands/issues)
 - [Changelog](https://github.com/palewire/isobands/blob/main/CHANGELOG.md)
