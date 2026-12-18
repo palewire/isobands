@@ -19,23 +19,20 @@ An easy way to make filled contour maps with Python.
 
 ## Installation
 
-By default, `isobands` requires an installed, matching [`osgeo.gdal`](https://www.osgeo.org/projects/gdal/) Python binding. In a
-Conda or system-managed environment that provides such a binding, you can
-install `isobands` directly:
+Install `isobands` with pip:
 
 ```console
 pip install isobands
 ```
 
-Lacking that, you can let pip build the binding for you by specifying the GDAL version. The PyPI GDAL package is source-only: it compiles against the native GDAL library, which must already be installed with its development headers at the matching version. The latest tested version is GDAL 3.13.2.
+This works when your Python environment already has a matching
+[`osgeo.gdal`](https://www.osgeo.org/projects/gdal/) binding, as Conda and
+many system-managed environments do.
 
-```console
-pip install "isobands[gdal313]"
-```
-
-Installers for `gdal310`, `gdal311` and `gdal312` are also available.
-
-If the install fails with `gdal-config: No such file or directory`, the native library is missing. Install it first — for example `brew install gdal` on macOS or `apt install libgdal-dev` on Debian and Ubuntu — then choose the extra matching `gdal-config --version`, or use conda-forge bindings instead.
+:::{tip}
+Having trouble with GDAL? Try the [alternative installation
+options](installation.md).
+:::
 
 Verify the installed bindings, their native-library version, and in-memory
 contour support after installation:
