@@ -66,7 +66,8 @@ names do not imply a CRS. Pass `crs=` explicitly when metadata is absent or
 ambiguous. Explicit finite `nodata` takes precedence over `_FillValue` and
 `missing_value`; otherwise nonfinite cells are excluded. Dask-backed arrays
 are materialized eagerly for GDAL's in-memory dataset. See the
-[guide](docs/index.md) for usage examples and the API reference.
+[guide](docs/index.md) for usage examples and the
+[API reference](docs/api.md).
 
 ## Real-world example
 
@@ -90,6 +91,6 @@ and `h5py` packages.
 
 The hosted documentation is intended for
 [palewi.re/docs/isobands/](https://palewi.re/docs/isobands/). The source is in
-[`docs/`](docs/), with a single-page guide covering installation, quick start,
-the API reference, and the MapLibre example. Benchmarks and their
+[`docs/`](docs/), with a guide covering installation, quick start, and the MapLibre
+examples, plus back pages for alternative installation and the API reference. Benchmarks and their
 reference data remain in [`benchmarks/`](benchmarks/).

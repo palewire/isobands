@@ -65,7 +65,7 @@ debugging shared state.
 ## Documentation and examples
 
 Sphinx source is in `docs/` and uses MyST Markdown. Add public behavior to the
-single-page guide and keep its API reference current. Build strictly with
+guide and keep the API reference page (`docs/api.md`) current. Build strictly with
 `make docs-check`, then run `make linkcheck`. The hosted URL is kept as plain
 text in source until deployment makes it available.
 
