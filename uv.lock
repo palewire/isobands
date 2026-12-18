@@ -1199,7 +1199,7 @@ docs = [
     { name = "sphinx" },
     { name = "sphinx-autobuild" },
     { name = "sphinx-copybutton" },
-    { name = "sphinx-palewire-theme", specifier = ">=0.1.11" },
+    { name = "sphinx-palewire-theme", specifier = ">=0.2.0" },
     { name = "sphinxcontrib-mermaid" },
 ]
 notebooks = [
@@ -3217,16 +3217,16 @@ wheels = [
 
 [[package]]
 name = "sphinx-palewire-theme"
-version = "0.1.11"
+version = "0.2.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "click" },
     { name = "sphinx", version = "9.0.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12' or (extra == 'extra-8-isobands-gdal310' and extra == 'extra-8-isobands-gdal311') or (extra == 'extra-8-isobands-gdal310' and extra == 'extra-8-isobands-gdal312') or (extra == 'extra-8-isobands-gdal310' and extra == 'extra-8-isobands-gdal313') or (extra == 'extra-8-isobands-gdal311' and extra == 'extra-8-isobands-gdal312') or (extra == 'extra-8-isobands-gdal311' and extra == 'extra-8-isobands-gdal313') or (extra == 'extra-8-isobands-gdal312' and extra == 'extra-8-isobands-gdal313')" },
     { name = "sphinx", version = "9.1.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12' or (extra == 'extra-8-isobands-gdal310' and extra == 'extra-8-isobands-gdal311') or (extra == 'extra-8-isobands-gdal310' and extra == 'extra-8-isobands-gdal312') or (extra == 'extra-8-isobands-gdal310' and extra == 'extra-8-isobands-gdal313') or (extra == 'extra-8-isobands-gdal311' and extra == 'extra-8-isobands-gdal312') or (extra == 'extra-8-isobands-gdal311' and extra == 'extra-8-isobands-gdal313') or (extra == 'extra-8-isobands-gdal312' and extra == 'extra-8-isobands-gdal313')" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6b/8a/fa786ff88c37071c1ad8956ac95afd71abb9557544fd12d0e9bdd7f89a05/sphinx_palewire_theme-0.1.11.tar.gz", hash = "sha256:080bc6f6b3da208dd075efea8b367782b512590c7a35b6d0770c3c7dfdc9a619", size = 106519, upload-time = "2026-12-16T21:11:23.83Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/df/a8/34c0aca569f1f8c6dd90fcd3943ab7d335f312213e612fdb156cefe7d637/sphinx_palewire_theme-0.2.0.tar.gz", hash = "sha256:cb4b6543357049584cbab14191b03d18983e3d0a3c42a0051ccdae77bcf5903a", size = 87981, upload-time = "2026-12-18T03:01:34.138Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c3/63/78ad2f4c5b82e1bdd279be2d2eea5aa45f1d8462f1c762911dfee2fed767/sphinx_palewire_theme-0.1.11-py3-none-any.whl", hash = "sha256:ebf8ee00ed55f9f66de732a54ccd2c4228da71e0e586e862163665c325b20323", size = 16142, upload-time = "2026-12-16T21:11:22.239Z" },
+    { url = "https://files.pythonhosted.org/packages/1e/da/9940dea34f5fe9bd8010a3ef4d60463aeb0e9442923c6c353a7194433f0e/sphinx_palewire_theme-0.2.0-py3-none-any.whl", hash = "sha256:f647ecb57e9866e067036eb3adea2948c6b75023963d2577b79e9184477720e9", size = 15342, upload-time = "2026-12-18T03:01:32.864Z" },
 ]
 
 [[package]]
