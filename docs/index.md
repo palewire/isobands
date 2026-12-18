@@ -2,7 +2,9 @@
 
 An easy way to make filled contour maps with Python.
 
-`isobands` converts a regular two-dimensional [xarray](https://xarray.dev/)
+## What it does
+
+The isobands Python library converts a regular two-dimensional [xarray](https://xarray.dev/)
 `DataArray` into contoured polygons in a
 [GeoPandas](https://geopandas.org/) `GeoDataFrame`.
 
