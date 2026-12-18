@@ -80,7 +80,7 @@ docs = [
     "sphinxcontrib-mermaid",
     "sphinx_copybutton",
     "myst-parser",
-    "sphinx-palewire-theme>=0.1.11",
+    "sphinx-palewire-theme>=0.2.0",
 ]
 benchmark = ["scipy"]
 notebooks = [
