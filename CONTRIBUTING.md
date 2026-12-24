@@ -29,6 +29,17 @@ conda install -c conda-forge gdal=3.13.2 geopandas numpy pyproj shapely xarray
 
 ## Development workflow
 
+With GDAL 3.13.2 installed, prepare a checkout or a linked Git worktree with:
+
+```sh
+make bootstrap
+```
+
+It installs the locked dependencies and, in a worktree, links the shared `.env`
+file if one exists. Run `make check` for quick checks and `make verify` before
+opening a pull request. `make prune-worktrees` lists finished worktrees you can
+remove.
+
 To test a nondefault 3.10.2, 3.11.5, or 3.12.2 conda-forge baseline, install
 the test group into its matching active environment. This example uses 3.10.2:
 

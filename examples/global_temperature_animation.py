@@ -37,13 +37,11 @@ ANIMATION_PATH = OUTPUT_DIRECTORY / "global-temperature-2020-08-16-22.json"
 
 def dates() -> list[date]:
     """Return the consecutive daily frames in the animation."""
-
     return [START_DATE + timedelta(days=offset) for offset in range(FRAME_COUNT)]
 
 
 def download_era5() -> None:
     """Download seven global ERA5 daily maximum temperature fields."""
-
     OUTPUT_DIRECTORY.mkdir(exist_ok=True)
     cdsapi.Client().retrieve(
         DATASET,
@@ -64,7 +62,6 @@ def download_era5() -> None:
 
 def load_temperature() -> xr.DataArray:
     """Load daily high temperatures as Celsius on a 1-degree global grid."""
-
     with xr.open_dataset(ERA5_PATH) as dataset:
         temperature = (dataset["t2m"] - 273.15).load()
 
@@ -80,7 +77,6 @@ def load_temperature() -> xr.DataArray:
 
 def smooth_temperature(temperature: xr.DataArray) -> xr.DataArray:
     """Apply a small wrapped spatial smoother before contour generation."""
-
     values = temperature.to_numpy()
     north = np.concatenate((values[..., :1, :], values[..., :-1, :]), axis=-2)
     south = np.concatenate((values[..., 1:, :], values[..., -1:, :]), axis=-2)
@@ -96,7 +92,6 @@ def smooth_temperature(temperature: xr.DataArray) -> xr.DataArray:
 
 def color_for(minimum: float) -> str:
     """Return a Turbo colormap color for a Celsius contour interval."""
-
     normalized = max(0.0, min((minimum + 60.0) / 120.0, 1.0))
     red = (
         0.13572138
@@ -130,7 +125,6 @@ def color_for(minimum: float) -> str:
 
 def round_values(value: Any) -> Any:  # noqa: ANN401
     """Round GeoJSON values to keep the checked-in animation compact."""
-
     if isinstance(value, float):
         return round(value, 3)
     if isinstance(value, list):
@@ -142,7 +136,6 @@ def round_values(value: Any) -> Any:  # noqa: ANN401
 
 def frame_geojson(temperature: xr.DataArray) -> dict[str, Any]:
     """Contour, simplify, and compact one daily temperature frame."""
-
     bands = isobands.from_raster(
         smooth_temperature(temperature),
         levels=TEMPERATURE_LEVELS,
@@ -159,21 +152,17 @@ def frame_geojson(temperature: xr.DataArray) -> dict[str, Any]:
 
 def write_animation(temperature: xr.DataArray) -> None:
     """Write all daily frames into one MapLibre-ready animation file."""
-
     frames = []
     for index, current in enumerate(dates()):
-        frames.append(
-            {
-                "date": current.isoformat(),
-                "data": frame_geojson(temperature.isel(valid_time=index)),
-            }
-        )
+        frames.append({
+            "date": current.isoformat(),
+            "data": frame_geojson(temperature.isel(valid_time=index)),
+        })
     ANIMATION_PATH.write_text(json.dumps({"frames": frames}), encoding="utf-8")
 
 
 def main() -> None:
     """Download, simplify, contour, and export the animated global map."""
-
     download_era5()
     write_animation(load_temperature())
     print(f"Wrote {FRAME_COUNT} daily frames to {ANIMATION_PATH}")

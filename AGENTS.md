@@ -1,85 +1,71 @@
 # Agent Guide
 
-This repository is a template for an open-source Python package. It provides
-tooling, documentation, tests, and release automation, but intentionally does
-not define a library package or its behavior.
+`isobands` is an open-source Python library that makes filled contour maps
+from gridded data using GDAL.
 
 ## Repository Structure
 
-- `pyproject.toml`: Package metadata and tool configuration.
-- `tests/`: Tests for the library once it is added.
+- `src/isobands/`: The library package.
+- `tests/`: Tests for the library and for the helper scripts.
 - `docs/`: Sphinx documentation source.
+- `benchmarks/` and `examples/`: Benchmark harness and example scripts.
+- `scripts/`: Development helpers (worktree setup, suppression check).
 - `.github/workflows/`: Continuous integration, documentation, and release workflows.
+- `.github/skills/`: Agent skills. `.github/copilot-instructions.md` points here.
 - `Makefile`: Common development and verification commands.
-
-Choose the library's package name, location, public API, and implementation
-when adapting this template. Update the placeholder metadata and tool settings
-in `pyproject.toml` at the same time.
 
 ## Project Setup
 
-Before the first release, replace all placeholder package metadata in
-`pyproject.toml`: name, description, author, keywords, URLs, license, and
-development-status classifier. Set the status to match the package's actual
-release maturity.
-
-Use a `src/<package_name>/` layout for a new library. Enable the commented
-setuptools package-discovery configuration, then set the coverage source and ty
-include path to that package. If the project provides a Click CLI, uncomment
-and update the example in `[project.scripts]`.
+`isobands` needs a system GDAL that matches one of the supported baselines
+(3.10, 3.11, 3.12, or 3.13). See `CONTRIBUTING.md`. The Makefile defaults to
+`GDAL_BASELINE=313`; set it, or `GDAL_PYTHON` for a conda environment, to use a
+different baseline.
 
 Keep only publishable, user-facing optional features in
-`[project.optional-dependencies]`. Development, test, documentation, and
-notebook tools belong in `[dependency-groups]`.
+`[project.optional-dependencies]`. Development, test, documentation, benchmark,
+and notebook tools belong in `[dependency-groups]`.
 
 Keep tests serial until the independent test suite is large enough for parallel
-workers to reduce wall-clock time. At that point, change CI to use
-`make test-parallel`; use `make test-serial` when debugging shared-state tests.
-Complete `TEMPLATE_SETUP.md` before the first release. Set
-`PACKAGE_IMPORT_NAME` to enable CI package import and coverage checks.
+workers to reduce wall-clock time. Use `make test-parallel` to try parallel
+workers and `make test-serial` when debugging shared-state tests.
 
 ## Documentation
 
 Document the package's public behavior in the Sphinx source under `docs/`.
 Update it with every user-facing API or behavior change, and build it with
-`make docs-check`. The same repository's documentation workflow builds the
-site on pushes and pull requests, checks links weekly, and deploys only its
-reviewed build artifact. To publish, protect the `docs-production` environment,
-configure an AWS OIDC role with `DOCS_AWS_ROLE_ARN` and `DOCS_AWS_REGION`, and
-set the `DOCS_DEPLOY_ENABLED` repository variable to `true`.
-
-When instantiating the template, replace the distribution placeholder in
-`docs/conf.py`, set the Palewire theme canonical and base URLs, and add an API
-reference page using autosummary for the package's public modules. Add
-host-specific linkcheck exclusions only for documented, reproducibly unstable
-URLs.
+`make docs-check`. The documentation workflow builds the site on pushes and
+pull requests and deploys only its reviewed build artifact.
 
 ## Development Workflow
 
-Install dependencies with:
+Set up a checkout or linked worktree with:
 
 ```sh
-make install
+make bootstrap
 ```
 
 Use these commands while making changes:
 
 ```sh
-make check   # Fast, non-mutating lint, format, and type checks
-make verify  # Full local CI suite: checks, tests, build, and docs
+make check   # Fast, non-mutating lint, format, type, dependency, workflow, and suppression checks
+make verify  # Full local CI suite: checks, tests, manifest, build, and docs
 make test-serial  # Debug tests without parallel workers
-make test-parallel  # Use for a large, independent test suite
+make test-parallel  # Run independent tests with parallel workers
+make prune-worktrees  # List finished worktrees that are safe to remove
 ```
 
 Use `make fix` or `make format` only when changes to source files are
 intended. `make hooks` may also modify files.
 
-After adding a library package, verify its wheel can be installed and imported:
+Verify the wheel can be installed and imported, and that coverage holds:
 
 ```sh
-make package-check PACKAGE=your_package_name
-make coverage PACKAGE=your_package_name
+make package-check PACKAGE=isobands
+make coverage PACKAGE=isobands
 ```
+
+Lint and type-check suppressions are counted in
+`scripts/suppression_baseline.json`. `make suppression-check` fails if they grow.
 
 ## Changelog
 
@@ -105,4 +91,6 @@ and points to the expected tag and merge commit.
 - Add tests for new library behavior under `tests/`.
 - Use the configured Ruff and ty checks; do not introduce duplicate tooling
   without a project need.
+- Never commit `.env` files or credentials. Ask a person before publishing,
+  tagging, releasing, or deploying anything.
 - Do not commit generated build output, virtual environments, or `.env` files.

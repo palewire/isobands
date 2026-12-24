@@ -137,18 +137,15 @@ def _parse_grid(value: str) -> tuple[int, int]:
 
 def _interpolate(data: xr.DataArray, shape: tuple[int, int]) -> xr.DataArray:
     """Deterministically resample an upstream 25x53 slice before timed work."""
-
     y_name, x_name = data.dims
-    return data.interp(
-        {
-            y_name: np.linspace(
-                float(data[y_name].min()), float(data[y_name].max()), shape[0]
-            ),
-            x_name: np.linspace(
-                float(data[x_name].min()), float(data[x_name].max()), shape[1]
-            ),
-        }
-    )
+    return data.interp({
+        y_name: np.linspace(
+            float(data[y_name].min()), float(data[y_name].max()), shape[0]
+        ),
+        x_name: np.linspace(
+            float(data[x_name].min()), float(data[x_name].max()), shape[1]
+        ),
+    })
 
 
 def _prepare_input(mode: str, grid: tuple[int, int]) -> BenchmarkInput:
@@ -223,7 +220,6 @@ def _write_geotiff(data: xr.DataArray, path: Path, crs: str) -> None:
 
 def _gdal_contour(tiff: Path, output: Path, levels: Sequence[float]) -> None:
     """Run the installed GDAL command-line contour implementation."""
-
     executable = shutil.which("gdal_contour")
     if executable is None:
         raise RuntimeError(
@@ -295,7 +291,6 @@ def _band_geometries(
     output: gpd.GeoDataFrame, minimum: float, maximum: float
 ) -> dict[tuple[float, float], Any]:
     """Union records by their finite, clipped band labels."""
-
     grouped: dict[tuple[float, float], list[Any]] = {}
     for lower, upper, geometry in zip(
         output["min_value"],
@@ -439,6 +434,17 @@ def _markdown(result: dict[str, Any]) -> str:
 
 
 def run(mode: str, repeats: int, warmups: int, grid: tuple[int, int]) -> dict[str, Any]:
+    """Run the benchmark and collect its results.
+
+    Args:
+        mode: Either "smoke" for the fixture check or "full" for downloaded data.
+        repeats: How many timed runs to make.
+        warmups: How many untimed runs to make first.
+        grid: The grid size as rows and columns.
+
+    Returns:
+        The benchmark results, ready to write as JSON or Markdown.
+    """
     gdal.UseExceptions()
     prepared = _prepare_input(mode, grid)
     crs = "EPSG:4326"
@@ -484,6 +490,7 @@ def run(mode: str, repeats: int, warmups: int, grid: tuple[int, int]) -> dict[st
 
 
 def main() -> None:
+    """Run the benchmark from the command line."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--mode", choices=("smoke", "full"), required=True)
     parser.add_argument("--repeats", type=int, default=None)

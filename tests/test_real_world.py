@@ -331,9 +331,11 @@ def test_thin_nodata_gradient_preserves_gdal_interpolation() -> None:
 def test_degenerate_gdal_ring_keeps_positive_area_and_valid_domain() -> None:
     """A self-touching GDAL exterior preserves its positive shell and nodata holes."""
 
-    values = np.array(
-        [[1.0, 3.0, -1.0, 3.0], [3.0, np.nan, 2.0, np.nan], [3.0, 1.0, np.nan, 0.0]]
-    )
+    values = np.array([
+        [1.0, 3.0, -1.0, 3.0],
+        [3.0, np.nan, 2.0, np.nan],
+        [3.0, 1.0, np.nan, 0.0],
+    ])
     data = xr.DataArray(
         values,
         dims=("y", "x"),
@@ -341,9 +343,9 @@ def test_degenerate_gdal_ring_keeps_positive_area_and_valid_domain() -> None:
     )
     result = from_raster(data, levels=[-1.0, 0.0, 1.0], crs="EPSG:4326")
     combined = unary_union(result.geometry)
-    nodata_domain = unary_union(
-        [box(x - 0.5, y - 0.5, x + 0.5, y + 0.5) for x, y in [(1, 1), (3, 1), (2, 0)]]
-    )
+    nodata_domain = unary_union([
+        box(x - 0.5, y - 0.5, x + 0.5, y + 0.5) for x, y in [(1, 1), (3, 1), (2, 0)]
+    ])
     valid_domain = box(-0.5, -0.5, 3.5, 2.5).difference(nodata_domain)
 
     assert all(geometry.is_valid for geometry in result.geometry)

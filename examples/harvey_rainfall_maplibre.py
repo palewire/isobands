@@ -33,7 +33,6 @@ COLORS = ["#eff3ff", "#bdd7e7", "#6baed6", "#3182bd", "#08519c"]
 
 def download_era5() -> None:
     """Download ERA5's daily rainfall total for Hurricane Harvey's landfall."""
-
     OUTPUT_DIRECTORY.mkdir(exist_ok=True)
     cdsapi.Client().retrieve(
         DATASET,
@@ -54,7 +53,6 @@ def download_era5() -> None:
 
 def load_rainfall() -> xr.DataArray:
     """Load the downloaded precipitation field as millimeters."""
-
     with xr.open_dataset(ERA5_PATH) as dataset:
         rainfall = (dataset["tp"].squeeze(drop=True) * 1000).load()
 
@@ -64,19 +62,16 @@ def load_rainfall() -> xr.DataArray:
 
 def quintiles(values: np.ndarray) -> np.ndarray:
     """Return the four interior thresholds that split valid values into fifths."""
-
     return np.quantile(values, QUANTILES)
 
 
 def color_for(minimum: float, thresholds: np.ndarray) -> str:
     """Return a sequential rainfall color for a contour interval."""
-
     return COLORS[int(np.searchsorted(thresholds, minimum, side="right"))]
 
 
 def write_geojson(rainfall: xr.DataArray) -> gpd.GeoDataFrame:
     """Convert rainfall into dissolved, colored quintile bands."""
-
     thresholds = quintiles(rainfall.to_numpy().ravel())
     bands = isobands.from_raster(rainfall, levels=quintiles, crs="EPSG:4326")
     dissolved = bands.dissolve(by=["min_value", "max_value"], as_index=False)
@@ -89,7 +84,6 @@ def write_geojson(rainfall: xr.DataArray) -> gpd.GeoDataFrame:
 
 def main() -> None:
     """Download, contour, and export Hurricane Harvey's rainfall field."""
-
     download_era5()
     bands = write_geojson(load_rainfall())
     print(f"Wrote {len(bands)} contour bands to {GEOJSON_PATH}")

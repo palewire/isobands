@@ -35,7 +35,6 @@ TURBO_MAXIMUM = 60.0
 
 def download_era5() -> None:
     """Download ERA5's West Coast daily maximum temperature for the example day."""
-
     OUTPUT_DIRECTORY.mkdir(exist_ok=True)
     cdsapi.Client().retrieve(
         DATASET,
@@ -56,7 +55,6 @@ def download_era5() -> None:
 
 def load_temperature() -> xr.DataArray:
     """Load the downloaded field as Celsius with MapLibre-friendly longitude."""
-
     with xr.open_dataset(ERA5_PATH) as dataset:
         temperature = (dataset["t2m"].squeeze(drop=True) - 273.15).load()
 
@@ -69,7 +67,6 @@ def load_temperature() -> xr.DataArray:
 
 def color_for(minimum: float) -> str:
     """Return a Turbo colormap color for a Celsius contour interval."""
-
     span = TURBO_MAXIMUM - TURBO_MINIMUM
     value = max(0.0, min((minimum - TURBO_MINIMUM) / span, 1.0))
     red = (
@@ -104,7 +101,6 @@ def color_for(minimum: float) -> str:
 
 def write_geojson(temperature: xr.DataArray) -> gpd.GeoDataFrame:
     """Convert the ERA5 field to dissolved, colored five-degree bands."""
-
     bands = isobands.from_raster(temperature, interval=5, crs="EPSG:4326")
     dissolved = bands.dissolve(by=["min_value", "max_value"], as_index=False)
     dissolved["color"] = dissolved["min_value"].map(color_for)
@@ -114,7 +110,6 @@ def write_geojson(temperature: xr.DataArray) -> gpd.GeoDataFrame:
 
 def main() -> None:
     """Download, contour, and export the map data."""
-
     download_era5()
     bands = write_geojson(load_temperature())
     print(f"Wrote {len(bands)} contour bands to {GEOJSON_PATH}")

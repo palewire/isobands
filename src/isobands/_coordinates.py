@@ -14,19 +14,24 @@ import xarray as xr
 SPACING_RTOL = 1e-9
 SPACING_ATOL = 1e-12
 
-_X_STANDARD_NAMES = frozenset(
-    {"longitude", "grid_longitude", "projection_x_coordinate", "x"}
-)
-_Y_STANDARD_NAMES = frozenset(
-    {"latitude", "grid_latitude", "projection_y_coordinate", "y"}
-)
+_X_STANDARD_NAMES = frozenset({
+    "longitude",
+    "grid_longitude",
+    "projection_x_coordinate",
+    "x",
+})
+_Y_STANDARD_NAMES = frozenset({
+    "latitude",
+    "grid_latitude",
+    "projection_y_coordinate",
+    "y",
+})
 _X_NAMES = frozenset({"x", "lon", "longitude"})
 _Y_NAMES = frozenset({"y", "lat", "latitude"})
 
 
 def materialize_array(value: Any) -> np.ndarray:  # noqa: ANN401
     """Return a NumPy array without mutating an xarray or Dask object."""
-
     if hasattr(value, "compute"):
         value = value.compute()
     return np.asarray(value)
@@ -34,7 +39,6 @@ def materialize_array(value: Any) -> np.ndarray:  # noqa: ANN401
 
 def _metadata_role(coord: xr.DataArray) -> str | None:
     """Return the role declared by CF metadata, if any."""
-
     attrs = coord.attrs
     axis = attrs.get("axis")
     standard_name = attrs.get("standard_name")
@@ -78,7 +82,6 @@ def identify_spatial_dimensions(data: xr.DataArray) -> tuple[Hashable, Hashable]
     A coordinate can be selected even when it is malformed so validation can
     report the useful dimensional/curvilinear error.
     """
-
     metadata: dict[str, list[Hashable]] = {"x": [], "y": []}
     conventional: dict[str, list[Hashable]] = {"x": [], "y": []}
     for name, coord in data.coords.items():
@@ -123,7 +126,6 @@ def validate_coordinate(
     axis: str,
 ) -> tuple[np.ndarray, float]:
     """Validate a one-dimensional finite, monotonic, regular coordinate."""
-
     if coord.ndim != 1:
         raise ValueError(
             f"{axis} coordinate {coord.name!r} must be one-dimensional; "
@@ -178,7 +180,6 @@ def geotransform_from_coordinates(
     y_values: np.ndarray,
 ) -> tuple[float, float, float, float, float, float]:
     """Compute a GDAL geotransform from pixel-center coordinates."""
-
     with np.errstate(all="ignore"):
         x_centers = np.asarray(x_values, dtype=np.float64)
         y_centers = np.asarray(y_values, dtype=np.float64)

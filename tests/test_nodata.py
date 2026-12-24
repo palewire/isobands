@@ -34,15 +34,13 @@ def _assert_valid_domain_coverage(result, values: np.ndarray) -> None:  # type: 
 def test_nodata_cell_remains_an_uncovered_hole() -> None:
     """A finite nodata value is excluded from all generated polygons."""
 
-    values = np.array(
-        [
-            [0.0, 0.0, 0.0, 0.0, 0.0],
-            [0.0, 1.0, 1.0, 1.0, 0.0],
-            [0.0, 1.0, -999.0, 1.0, 0.0],
-            [0.0, 1.0, 1.0, 1.0, 0.0],
-            [0.0, 0.0, 0.0, 0.0, 0.0],
-        ]
-    )
+    values = np.array([
+        [0.0, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 1.0, 1.0, 0.0],
+        [0.0, 1.0, -999.0, 1.0, 0.0],
+        [0.0, 1.0, 1.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 0.0],
+    ])
     data = xr.DataArray(
         values,
         dims=("y", "x"),
@@ -150,13 +148,11 @@ def test_large_nodata_with_subnormal_values_is_warning_free() -> None:
 def test_antidiagonal_nodata_components_remain_valid_and_covered() -> None:
     """Disconnected valid components must not be emitted as an invalid hole."""
 
-    values = np.array(
-        [
-            [-0.4767757315013672, -0.4030177131717534, np.nan],
-            [-0.8161681157298062, np.nan, 0.45712105362358924],
-            [np.nan, -0.8897067453338636, -0.4500612641879238],
-        ]
-    )
+    values = np.array([
+        [-0.4767757315013672, -0.4030177131717534, np.nan],
+        [-0.8161681157298062, np.nan, 0.45712105362358924],
+        [np.nan, -0.8897067453338636, -0.4500612641879238],
+    ])
     data = xr.DataArray(
         values,
         dims=("y", "x"),
@@ -202,9 +198,11 @@ def test_adjacent_and_multiple_nodata_masks_preserve_valid_domain(
 def test_constant_nodata_separated_components_all_receive_global_labels() -> None:
     """Every constant valid island is contoured with its shared exact labels."""
 
-    values = np.array(
-        [[5.0, np.nan, 5.0], [np.nan, np.nan, np.nan], [5.0, np.nan, 5.0]]
-    )
+    values = np.array([
+        [5.0, np.nan, 5.0],
+        [np.nan, np.nan, np.nan],
+        [5.0, np.nan, 5.0],
+    ])
     data = xr.DataArray(
         values,
         dims=("y", "x"),
@@ -257,13 +255,11 @@ def test_crop_geotransform_includes_rotation_and_signed_axes() -> None:
 def test_gdal_outside_interior_ring_is_promoted_without_losing_coverage() -> None:
     """A GDAL exterior mislabeled as a hole becomes a separate valid record."""
 
-    values = np.array(
-        [
-            [1.51582781, 0.62905162, np.nan],
-            [-0.56235173, np.nan, 0.59919126],
-            [1.72860167, -0.66476523, 1.48848233],
-        ]
-    )
+    values = np.array([
+        [1.51582781, 0.62905162, np.nan],
+        [-0.56235173, np.nan, 0.59919126],
+        [1.72860167, -0.66476523, 1.48848233],
+    ])
     data = xr.DataArray(
         values,
         dims=("y", "x"),
@@ -303,15 +299,13 @@ def test_gdal_outside_interior_ring_is_promoted_without_losing_coverage() -> Non
 def test_legitimate_nodata_hole_remains_a_hole() -> None:
     """Ring-role normalization leaves valid GDAL nodata holes unchanged."""
 
-    values = np.array(
-        [
-            [0.0, 0.0, 0.0, 0.0, 0.0],
-            [0.0, 1.0, 1.0, 1.0, 0.0],
-            [0.0, 1.0, np.nan, 1.0, 0.0],
-            [0.0, 1.0, 1.0, 1.0, 0.0],
-            [0.0, 0.0, 0.0, 0.0, 0.0],
-        ]
-    )
+    values = np.array([
+        [0.0, 0.0, 0.0, 0.0, 0.0],
+        [0.0, 1.0, 1.0, 1.0, 0.0],
+        [0.0, 1.0, np.nan, 1.0, 0.0],
+        [0.0, 1.0, 1.0, 1.0, 0.0],
+        [0.0, 0.0, 0.0, 0.0, 0.0],
+    ])
     data = xr.DataArray(
         values,
         dims=("y", "x"),
@@ -336,14 +330,12 @@ def test_legitimate_nodata_hole_remains_a_hole() -> None:
 def test_deferred_promotions_do_not_duplicate_other_gdal_bands() -> None:
     """Nested outside-ring candidates preserve one non-overlapping band per cell."""
 
-    values = np.array(
-        [
-            [1.79141971, 0.29433006, 0.86231889, np.nan],
-            [1.48729229, -1.25106541, -0.04692269, np.nan],
-            [-1.45481232, 1.14688643, np.nan, -0.06892392],
-            [-1.70274505, -0.45874325, 0.73768897, -0.70030305],
-        ]
-    )
+    values = np.array([
+        [1.79141971, 0.29433006, 0.86231889, np.nan],
+        [1.48729229, -1.25106541, -0.04692269, np.nan],
+        [-1.45481232, 1.14688643, np.nan, -0.06892392],
+        [-1.70274505, -0.45874325, 0.73768897, -0.70030305],
+    ])
     data = xr.DataArray(
         values,
         dims=("y", "x"),
