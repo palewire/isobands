@@ -140,7 +140,7 @@ coverage: ## Enforce coverage for PACKAGE
 build: ## Build source and wheel distributions
 	rm -rf dist
 	$(UV_ENV) $(UV) build --sdist --wheel
-	$(RUN) twine check dist/*
+	$(UV_ENV) $(UV) run --only-group dev twine check dist/*
 
 benchmark-smoke: install-benchmarks ## Run fixture benchmark correctness smoke test
 	$(BENCHMARK_RUN) python -m benchmarks --mode smoke --repeats $(if $(BENCHMARK_REPEATS),$(BENCHMARK_REPEATS),2) --warmups $(BENCHMARK_WARMUPS) --grid $(BENCHMARK_GRID) --json "$(BENCHMARK_RESULTS_DIR)/smoke.json" --markdown "$(BENCHMARK_RESULTS_DIR)/smoke.md"
