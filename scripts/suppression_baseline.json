@@ -1,0 +1,123 @@
+{
+  "entries": [
+    {
+      "path": "benchmarks/harness.py",
+      "tool": "ruff",
+      "rule": "S603",
+      "reason": "command is constructed from fixed arguments.",
+      "count": 1
+    },
+    {
+      "path": "examples/global_temperature_animation.py",
+      "tool": "ruff",
+      "rule": "ANN401",
+      "reason": "",
+      "count": 1
+    },
+    {
+      "path": "examples/iowa_temperature_maplibre.py",
+      "tool": "ruff",
+      "rule": "S310",
+      "reason": "",
+      "count": 1
+    },
+    {
+      "path": "scripts/worktree_bootstrap.py",
+      "tool": "ruff",
+      "rule": "S603",
+      "reason": "Commands are never shell strings.",
+      "count": 2
+    },
+    {
+      "path": "scripts/worktree_prune.py",
+      "tool": "ruff",
+      "rule": "S603",
+      "reason": "fixed git and gh argument lists, no shell",
+      "count": 1
+    },
+    {
+      "path": "src/isobands/_coordinates.py",
+      "tool": "ruff",
+      "rule": "ANN401",
+      "reason": "",
+      "count": 1
+    },
+    {
+      "path": "src/isobands/_diagnostics.py",
+      "tool": "ruff",
+      "rule": "ANN401",
+      "reason": "",
+      "count": 2
+    },
+    {
+      "path": "src/isobands/_gdal.py",
+      "tool": "ruff",
+      "rule": "ANN401",
+      "reason": "",
+      "count": 11
+    },
+    {
+      "path": "src/isobands/_validation.py",
+      "tool": "ruff",
+      "rule": "ANN401",
+      "reason": "",
+      "count": 4
+    },
+    {
+      "path": "src/isobands/core.py",
+      "tool": "ruff",
+      "rule": "ANN401",
+      "reason": "",
+      "count": 1
+    },
+    {
+      "path": "tests/generate_air_temperature_fixture.py",
+      "tool": "ty",
+      "rule": "union-attr",
+      "reason": "",
+      "count": 2
+    },
+    {
+      "path": "tests/test_basic.py",
+      "tool": "ty",
+      "rule": "no-untyped-def",
+      "reason": "",
+      "count": 1
+    },
+    {
+      "path": "tests/test_diagnostics.py",
+      "tool": "ruff",
+      "rule": "N802",
+      "reason": "",
+      "count": 1
+    },
+    {
+      "path": "tests/test_interval.py",
+      "tool": "ty",
+      "rule": "no-untyped-def",
+      "reason": "",
+      "count": 2
+    },
+    {
+      "path": "tests/test_levels.py",
+      "tool": "ty",
+      "rule": "no-untyped-def",
+      "reason": "",
+      "count": 2
+    },
+    {
+      "path": "tests/test_nodata.py",
+      "tool": "ty",
+      "rule": "no-untyped-def",
+      "reason": "",
+      "count": 3
+    },
+    {
+      "path": "tests/test_validation_errors.py",
+      "tool": "ty",
+      "rule": "arg-type",
+      "reason": "",
+      "count": 1
+    }
+  ]
+}

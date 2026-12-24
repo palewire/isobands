@@ -61,7 +61,6 @@ def generate_polygons(
     ``thresholds`` contains only the interior boundaries. Finite fixed levels
     let the public result clip outer bands to the valid raster extrema.
     """
-
     gdal, ogr = _import_gdal()
     contour_input = _condition_contour_input(raster, thresholds)
     with gdal.ExceptionMgr(useExceptions=True):
@@ -106,7 +105,6 @@ def _generate_component(
     geotransform: GeoTransform,
 ) -> _FeatureParts:
     """Run GDAL contouring for one four-connected valid raster component."""
-
     raster_dataset: Any | None = None
     vector_dataset: Any | None = None
     band: Any | None = None
@@ -133,7 +131,6 @@ def _generate_component(
 
 def _import_gdal() -> tuple[Any, Any]:
     """Import GDAL lazily so package import does not initialize its bindings."""
-
     try:
         return load_gdal_modules()
     except (ImportError, OSError) as error:
@@ -150,7 +147,6 @@ def _create_raster_dataset(
     geotransform: GeoTransform,
 ) -> tuple[Any, Any]:
     """Materialize a RasterSpec in GDAL's in-memory raster driver."""
-
     return _create_gdal_raster_dataset(
         gdal,
         raster,
@@ -169,7 +165,6 @@ def _create_gdal_raster_dataset(
     geotransform: GeoTransform,
 ) -> tuple[Any, Any]:
     """Materialize supplied values in GDAL's in-memory raster driver."""
-
     height, width = values.shape
     driver = gdal.GetDriverByName("MEM")
     if driver is None:
@@ -204,7 +199,6 @@ def _create_gdal_raster_dataset(
 
 def _check_gdal_result(result: int | None, gdal: Any, operation: str) -> None:  # noqa: ANN401
     """Raise an actionable error when a GDAL configuration call fails."""
-
     if result not in (None, gdal.CE_None):
         raise RuntimeError(f"GDAL could not {operation} (error code {result}).")
 
@@ -214,7 +208,6 @@ def _condition_contour_input(
     thresholds: Sequence[float],
 ) -> _ContourInput:
     """Scale finite samples into GDAL's stable ``[-1, 1]`` contour range."""
-
     original_bounds = (raster.min_value, *thresholds, raster.max_value)
     magnitude = max(abs(value) for value in original_bounds)
     scale = magnitude if magnitude != 0.0 else 1.0
@@ -257,7 +250,6 @@ def _condition_contour_input(
 
 def _raise_dynamic_range_error() -> None:
     """Explain when affine GDAL conditioning cannot preserve thresholds."""
-
     raise ValueError(
         "The data and levels span a dynamic range too large to contour safely; "
         "rescale data or choose representable levels."
@@ -269,7 +261,6 @@ def _iter_component_windows(
     geotransform: GeoTransform,
 ) -> Iterator[tuple[_ContourInput, GeoTransform]]:
     """Yield cropped four-connected valid components without retaining masks."""
-
     assert contour_input.nodata is not None
     values = contour_input.values
     visited = np.zeros(values.shape, dtype=bool)
@@ -324,7 +315,6 @@ def _shift_geotransform(
     column_offset: int,
 ) -> GeoTransform:
     """Move a geotransform origin to a cropped raster window's top-left cell."""
-
     origin_x, pixel_width, row_rotation, origin_y, column_rotation, pixel_height = (
         geotransform
     )
@@ -340,7 +330,6 @@ def _shift_geotransform(
 
 def _perturb_constant_component(contour_input: _ContourInput) -> _ContourInput:
     """Give every constant component a variation inside its global band."""
-
     valid = contour_input.values != contour_input.nodata
     component_values = contour_input.values[valid]
     value = float(component_values[0])
@@ -371,7 +360,6 @@ def _perturb_constant_component(contour_input: _ContourInput) -> _ContourInput:
 
 def _component_band_index(value: float, contour_input: _ContourInput) -> int:
     """Return the lower-inclusive global band index for a component value."""
-
     bounds = contour_input.normalized_bounds
     index = int(np.searchsorted(bounds, value, side="right")) - 1
     if index < 0:
@@ -383,7 +371,6 @@ def _component_band_index(value: float, contour_input: _ContourInput) -> int:
 
 def _component_band_upper(index: int, contour_input: _ContourInput) -> float:
     """Return the exclusive conditioned upper bound for a component's band."""
-
     bounds = contour_input.normalized_bounds
     upper = contour_input.upper_bound if index == len(bounds) - 2 else bounds[index + 1]
     value = bounds[index]
@@ -400,7 +387,6 @@ def _create_vector_layer(
     ogr: Any,  # noqa: ANN401
 ) -> tuple[Any, Any]:
     """Create an in-memory output layer with numeric contour-bound fields."""
-
     dataset = _create_vector_dataset(gdal, ogr)
     layer = dataset.CreateLayer("isobands", geom_type=ogr.wkbMultiPolygon)
     if layer is None:
@@ -417,7 +403,6 @@ def _create_vector_dataset(
     ogr: Any,  # noqa: ANN401
 ) -> Any:  # noqa: ANN401
     """Create a GDAL-version-compatible in-memory vector dataset."""
-
     mem_driver = gdal.GetDriverByName("MEM")
     if mem_driver is not None and mem_driver.GetMetadataItem("DCAP_VECTOR") == "YES":
         dataset = mem_driver.Create("", 0, 0, 0, gdal.GDT_Unknown)
@@ -433,13 +418,10 @@ def _create_vector_dataset(
 
 def _contour_options(contour_input: _ContourInput) -> list[str]:
     """Build ContourGenerateEx options for finite isoband polygons."""
-
-    fixed_levels = ",".join(
-        (
-            *(format(level, ".17g") for level in contour_input.normalized_bounds[:-1]),
-            format(contour_input.upper_bound, ".17g"),
-        )
-    )
+    fixed_levels = ",".join((
+        *(format(level, ".17g") for level in contour_input.normalized_bounds[:-1]),
+        format(contour_input.upper_bound, ".17g"),
+    ))
     options = [
         "POLYGONIZE=YES",
         f"FIXED_LEVELS={fixed_levels}",
@@ -462,7 +444,6 @@ def _read_features(
     such outside rings (which GDAL may leave touching at a vertex); it neither
     changes coordinates nor repairs overlapping or malformed topology.
     """
-
     retained: list[tuple[float, float, BaseGeometry]] = []
     candidates: list[tuple[float, float, Polygon]] = []
     valid = (
@@ -514,7 +495,6 @@ def _append_promotions(
     parts: _FeatureParts,
 ) -> list[tuple[float, float, BaseGeometry]]:
     """Append only outside rings not already represented by retained geometry."""
-
     promotions: list[tuple[float, float, Polygon]] = []
     for minimum, upper, candidate in parts.candidates:
         candidate = _retain_nested_covered_candidates(candidate, parts)
@@ -537,7 +517,6 @@ def _retain_nested_covered_candidates(
     parts: _FeatureParts,
 ) -> Polygon:
     """Keep a nested duplicate candidate as an exact interior ring."""
-
     nested_rings = [
         tuple(other.exterior.coords)
         for _, _, other in parts.candidates
@@ -564,7 +543,6 @@ def _retain_nested_covered_candidates(
 
 def _normalize_gdal_ring_roles(geometry: BaseGeometry) -> _RingRoleParts:
     """Promote only GDAL interior rings that are demonstrably outside a shell."""
-
     if isinstance(geometry, Polygon):
         return _normalize_polygon_ring_roles(geometry)
     if not isinstance(geometry, MultiPolygon):
@@ -589,7 +567,6 @@ def _normalize_gdal_ring_roles(geometry: BaseGeometry) -> _RingRoleParts:
 
 def _normalize_polygon_ring_roles(polygon: Polygon) -> _RingRoleParts:
     """Rebuild one polygon, retaining holes and promoting outside ring exteriors."""
-
     try:
         shell = Polygon(polygon.exterior.coords)
         if shell.is_empty or shell.area == 0.0:
@@ -651,7 +628,6 @@ def _split_and_classify_interior_ring(
     Raises ``RuntimeError`` for any interior ring that is not the exact
     repeated-vertex self-touching pattern or produces invalid sub-rings.
     """
-
     try:
         sub_rings = _split_self_touching_exterior(ring_coordinates)
     except RuntimeError as error:
@@ -693,7 +669,6 @@ def _split_self_touching_exterior(
     coordinates: Sequence[tuple[float, float]],
 ) -> tuple[Polygon, ...]:
     """Split exact repeated-vertex exterior loops without repairing topology."""
-
     rings = [tuple(coordinates)]
     simple_rings: list[tuple[tuple[float, float], ...]] = []
     while rings:
@@ -706,12 +681,10 @@ def _split_self_touching_exterior(
                 continue
             if end - start < 2:
                 continue
-            rings.extend(
-                (
-                    ring[start : end + 1],
-                    (*ring[: start + 1], *ring[end + 1 :]),
-                )
-            )
+            rings.extend((
+                ring[start : end + 1],
+                (*ring[: start + 1], *ring[end + 1 :]),
+            ))
             break
         else:
             simple_rings.append(ring)
@@ -729,7 +702,6 @@ def _split_self_touching_exterior(
 
 def _rebuild_self_touching_exterior(polygon: Polygon) -> _RingRoleParts:
     """Rebuild exact repeated-vertex exteriors without losing valid interiors."""
-
     parts = _split_self_touching_exterior(polygon.exterior.coords)
     for index, left in enumerate(parts):
         for right in parts[index + 1 :]:
@@ -804,7 +776,6 @@ def _rebuild_self_touching_exterior(polygon: Polygon) -> _RingRoleParts:
 
 def _contains_full_candidate(geometry: BaseGeometry, candidate: Polygon) -> bool:
     """Return whether one retained GDAL polygon already covers a candidate."""
-
     if isinstance(geometry, Polygon):
         return geometry.covers(candidate)
     if isinstance(geometry, MultiPolygon):
@@ -814,7 +785,6 @@ def _contains_full_candidate(geometry: BaseGeometry, candidate: Polygon) -> bool
 
 def _original_bound(value: float, contour_input: _ContourInput) -> float:
     """Snap a conditioned GDAL field value to its exact original label."""
-
     index = min(
         range(len(contour_input.normalized_bounds)),
         key=lambda candidate: abs(value - contour_input.normalized_bounds[candidate]),

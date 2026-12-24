@@ -5,3 +5,26 @@ include CONTRIBUTING.md
 include SECURITY.md
 recursive-include src/isobands py.typed
 include examples/data/air_temperature_time0.npz
+include *.lock
+include *.yaml
+include *.txt
+include .codespell-ignore-words.txt
+include .editorconfig
+include .env.example
+include .gitattributes
+include .gitignore
+include .pre-commit-config.yaml
+include .python-version
+include AGENTS.md
+include CHANGELOG.md
+include Makefile
+include RELEASING.md
+include zizmor.yml
+include uv.lock
+recursive-include .github *
+recursive-include benchmarks *.json *.md *.py
+recursive-include docs *.geojson *.html *.json *.md *.py Makefile
+recursive-include examples *.html *.json *.md *.py
+recursive-include scripts *.py *.json
+recursive-include tests *.py
+include TEMPLATE_SETUP.md

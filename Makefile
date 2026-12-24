@@ -4,6 +4,7 @@ UV ?= uv
 UV_PYTHON ?=
 GDAL_PYTHON ?=
 PACKAGE ?=
+PYTHON ?= python3
 COVERAGE_FAIL_UNDER ?= 80
 TEST_WORKERS ?= 0
 GDAL_CONFIG ?= gdal-config
@@ -42,10 +43,28 @@ else
 $(error GDAL_BASELINE must be 310, 311, 312, or 313)
 endif
 
-.PHONY: all help gdal-check install install-all install-dev install-test install-docs install-benchmarks benchmark-smoke benchmark check verify diff-check lint format-check format fix type-check test test-serial test-parallel coverage build package-check package-verify docs docs-check linkcheck build-docs serve-docs hooks clean
+.PHONY: all help bootstrap link-skills prune-worktrees run dependency-check workflow-check suppression-check manifest-check gdal-check install install-all install-dev install-test install-docs install-benchmarks benchmark-smoke benchmark check verify diff-check lint format-check format fix type-check test test-serial test-parallel coverage build package-check package-verify docs docs-check linkcheck build-docs serve-docs hooks clean
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z0-9_-]+:.*## / {printf "%-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+
+bootstrap: gdal-check ## Prepare this checkout and install locked dependencies
+	$(UV_ENV) $(PYTHON) scripts/worktree_bootstrap.py --uv "$(UV)" --extra "$(GDAL_EXTRA)"
+	$(MAKE) link-skills
+
+link-skills: ## Link .claude/skills to .github/skills so Claude Code finds the project skills
+	@if [ -e .claude/skills ] && [ ! -L .claude/skills ]; then \
+		echo ".claude/skills is a real folder, not a link. Move it aside first (keep any skills you wrote there), then run make link-skills again." >&2; \
+		exit 1; \
+	fi
+	mkdir -p .claude
+	ln -sfn ../.github/skills .claude/skills
+
+prune-worktrees: ## List finished worktrees that are safe to remove (ARGS=--apply removes them)
+	$(PYTHON) scripts/worktree_prune.py $(ARGS)
+
+run: ## Run any command in the project environment, for example: make run ARGS="pytest -x"
+	$(RUN) $(ARGS)
 
 install: install-all ## Install all development dependencies
 
@@ -70,9 +89,9 @@ install-benchmarks: gdal-check ## Install benchmark dependencies
 
 all: verify ## Run the complete verification suite
 
-check: diff-check lint format-check type-check ## Run fast, non-mutating code checks
+check: diff-check lint format-check type-check dependency-check workflow-check suppression-check ## Run fast, non-mutating code checks
 
-verify: check test build docs-check ## Run all local CI checks
+verify: check test manifest-check build docs-check ## Run all local CI checks
 
 diff-check: ## Check the diff for whitespace errors
 	git diff --check
@@ -93,6 +112,18 @@ fix: ## Apply Ruff lint fixes and formatting
 type-check: ## Check static types with ty
 	$(RUN) ty check
 
+dependency-check: ## Check dependency declarations with Deptry
+	$(RUN) deptry .
+
+workflow-check: ## Audit GitHub Actions workflows with Zizmor
+	$(RUN) zizmor .github/workflows
+
+suppression-check: ## Fail if lint or type-check suppressions grew past the baseline
+	$(RUN) python scripts/check_suppression_inventory.py
+
+manifest-check: ## Check source distribution contents
+	$(RUN) check-manifest
+
 test: ## Run tests
 	$(RUN) pytest -n $(TEST_WORKERS) -sv
 
@@ -107,7 +138,9 @@ coverage: ## Enforce coverage for PACKAGE
 	$(RUN) pytest -n $(TEST_WORKERS) --cov="$(PACKAGE)" --cov-branch --cov-report=term-missing:skip-covered --cov-fail-under="$(COVERAGE_FAIL_UNDER)" -sv
 
 build: ## Build source and wheel distributions
+	rm -rf dist
 	$(UV_ENV) $(UV) build --sdist --wheel
+	$(RUN) twine check dist/*
 
 benchmark-smoke: install-benchmarks ## Run fixture benchmark correctness smoke test
 	$(BENCHMARK_RUN) python -m benchmarks --mode smoke --repeats $(if $(BENCHMARK_REPEATS),$(BENCHMARK_REPEATS),2) --warmups $(BENCHMARK_WARMUPS) --grid $(BENCHMARK_GRID) --json "$(BENCHMARK_RESULTS_DIR)/smoke.json" --markdown "$(BENCHMARK_RESULTS_DIR)/smoke.md"

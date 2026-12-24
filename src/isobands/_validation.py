@@ -147,7 +147,6 @@ def _coerce_nodata(value: Any, label: str) -> float | int | None:  # noqa: ANN40
 
 def _sentinel(values: np.ndarray) -> float:
     """Select a finite value outside the valid range of a float dtype."""
-
     info = np.finfo(values.dtype)
     finite = values[np.isfinite(values)]
     unique = np.unique(finite)
@@ -237,7 +236,6 @@ def _materialize_values(
 
 def _validate_integer_precision(values: np.ndarray) -> None:
     """Reject integer samples that Float64 cannot represent consecutively."""
-
     exact_limit = 2**53
     if np.any(values < -exact_limit) or np.any(values > exact_limit):
         raise ValueError(
@@ -248,7 +246,6 @@ def _validate_integer_precision(values: np.ndarray) -> None:
 
 def _cast_integer_values(values: np.ndarray, nodata: float | int) -> np.ndarray:
     """Widen integer values before applying an out-of-range nodata value."""
-
     minimum = min(int(np.min(values)), int(nodata))
     maximum = max(int(np.max(values)), int(nodata))
     for dtype in (np.int8, np.int16, np.int32, np.int64):
@@ -279,7 +276,6 @@ def prepare_raster(
     corners while coordinate values refer to pixel centers. Integer samples
     must be within Float64's exact consecutive-integer range for GDAL.
     """
-
     if not isinstance(data, xr.DataArray):
         raise TypeError("data must be an xarray.DataArray")
     if crs is not None:

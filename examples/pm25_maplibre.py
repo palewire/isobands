@@ -30,14 +30,12 @@ WEST, SOUTH, EAST, NORTH = -89.5, 30.0, -58.0, 50.0
 
 def download_data() -> None:
     """Download EPA's annual PM2.5 monitor archive."""
-
     OUTPUT_DIRECTORY.mkdir(exist_ok=True)
     urlretrieve(EPA_DATA_URL, ARCHIVE_PATH)
 
 
 def load_stations() -> gpd.GeoDataFrame:
     """Load daily mean PM2.5 readings from monitors around New York City."""
-
     matching_rows: list[pd.DataFrame] = []
     with ZipFile(ARCHIVE_PATH) as archive:
         with archive.open(archive.namelist()[0]) as data_file:
@@ -54,7 +52,8 @@ def load_stations() -> gpd.GeoDataFrame:
 
     readings = pd.concat(matching_rows, ignore_index=True)
     readings = (
-        readings.groupby(["Latitude", "Longitude"], as_index=False)["Arithmetic Mean"]
+        readings
+        .groupby(["Latitude", "Longitude"], as_index=False)["Arithmetic Mean"]
         .median()
         .rename(columns={"Arithmetic Mean": "pm25"})
     )
@@ -67,7 +66,6 @@ def load_stations() -> gpd.GeoDataFrame:
 
 def interpolate(stations: gpd.GeoDataFrame) -> xr.DataArray:
     """Create an inverse-distance-weighted PM2.5 field from monitor readings."""
-
     longitude = np.linspace(WEST, EAST, 160)
     latitude = np.linspace(SOUTH, NORTH, 120)
     grid_longitude, grid_latitude = np.meshgrid(longitude, latitude)
@@ -89,7 +87,6 @@ def interpolate(stations: gpd.GeoDataFrame) -> xr.DataArray:
 
 def color_for(minimum: float) -> str:
     """Return the EPA-style color for a PM2.5 health category."""
-
     if minimum < HEALTH_LEVELS[0]:
         return "#00e400"
     if minimum < HEALTH_LEVELS[1]:
@@ -105,7 +102,6 @@ def color_for(minimum: float) -> str:
 
 def write_geojson(pm25: xr.DataArray) -> gpd.GeoDataFrame:
     """Convert the interpolated field into colored health-category bands."""
-
     bands = isobands.from_raster(pm25, levels=HEALTH_LEVELS, crs="EPSG:4326")
     dissolved = bands.dissolve(by=["min_value", "max_value"], as_index=False)
     dissolved["color"] = dissolved["min_value"].map(color_for)
@@ -115,7 +111,6 @@ def write_geojson(pm25: xr.DataArray) -> gpd.GeoDataFrame:
 
 def main() -> None:
     """Download, interpolate, contour, and export the smoke map data."""
-
     download_data()
     bands = write_geojson(interpolate(load_stations()))
     print(f"Wrote {len(bands)} contour bands to {GEOJSON_PATH}")

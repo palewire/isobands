@@ -43,7 +43,6 @@ def from_raster(
     Integer samples must be within Float64's exact consecutive-integer range
     because GDAL contours using Float64 values.
     """
-
     validated_offset = _validate_band_definition(levels, interval, offset)
     raster = prepare_raster(data, crs=crs, nodata=nodata)
     if _is_explicit_levels(levels):
@@ -76,7 +75,6 @@ def _validate_band_definition(
     offset: float,
 ) -> float:
     """Validate the mutually exclusive level and interval parameters."""
-
     validated_offset = _validate_offset(offset)
     if (levels is None) == (interval is None):
         raise ValueError("Specify exactly one of levels or interval.")
@@ -98,7 +96,6 @@ def _validate_band_definition(
 
 def _validate_offset(offset: float) -> float:
     """Validate and normalize an interval threshold offset."""
-
     if isinstance(offset, (bool, np.bool_)):
         raise ValueError("offset must be a finite number, not a boolean.")
     try:
@@ -114,7 +111,6 @@ def _is_level_transform(
     levels: LevelValues | LevelTransform | None,
 ) -> TypeGuard[LevelTransform]:
     """Return whether levels is a callback rather than explicit thresholds."""
-
     return callable(levels)
 
 
@@ -122,7 +118,6 @@ def _is_explicit_levels(
     levels: LevelValues | LevelTransform | None,
 ) -> TypeGuard[LevelValues]:
     """Return whether levels contains explicit thresholds."""
-
     return levels is not None and (isinstance(levels, Sequence) or not callable(levels))
 
 
@@ -132,7 +127,6 @@ def _explicit_thresholds(
     maximum: float,
 ) -> tuple[float, ...]:
     """Return finite, strictly increasing thresholds inside raster extrema."""
-
     try:
         raw_values = np.asarray(levels, dtype=object)
     except (TypeError, ValueError) as error:
@@ -163,7 +157,6 @@ def _interval_thresholds(
     offset: float = 0.0,
 ) -> tuple[float, ...]:
     """Return open-interval thresholds aligned to an interval and offset."""
-
     assert interval is not None
     step = float(interval)
     try:
@@ -188,7 +181,6 @@ def _interval_thresholds(
 
 def _interval_threshold_count(first_multiple: int, last_multiple: int) -> int:
     """Validate and return the number of interior interval multiples."""
-
     count = last_multiple - first_multiple + 1
     if count > _MAX_INTERVAL_THRESHOLDS:
         raise ValueError(

@@ -42,7 +42,6 @@ KELVIN_SCALE = 0.02
 
 def sign_source_url() -> str:
     """Return a temporary URL for the public MODIS cloud-optimized GeoTIFF."""
-
     with urlopen(  # noqa: S310
         f"{SIGNING_URL}?{urlencode({'href': SOURCE_URL})}",
     ) as response:
@@ -51,7 +50,6 @@ def sign_source_url() -> str:
 
 def load_temperature() -> xr.DataArray:
     """Load and aggregate Iowa's valid daytime MODIS temperature pixels."""
-
     gdal.UseExceptions()
     dataset = gdal.Warp(
         "",
@@ -114,7 +112,6 @@ def load_temperature() -> xr.DataArray:
 
 def color_for(minimum: float) -> str:
     """Return a temperature color for a contour interval."""
-
     if minimum < TEMPERATURE_LEVELS[0]:
         return "#2c7bb6"
     if minimum < TEMPERATURE_LEVELS[1]:
@@ -128,7 +125,6 @@ def color_for(minimum: float) -> str:
 
 def write_geojson(temperature: xr.DataArray) -> gpd.GeoDataFrame:
     """Convert the temperature field into colored contour bands."""
-
     bands = isobands.from_raster(
         temperature,
         levels=TEMPERATURE_LEVELS,
@@ -143,7 +139,6 @@ def write_geojson(temperature: xr.DataArray) -> gpd.GeoDataFrame:
 
 def write_nodata_geojson(temperature: xr.DataArray) -> None:
     """Export unavailable temperature cells as individual map squares."""
-
     longitude = temperature.longitude.to_numpy()
     latitude = temperature.latitude.to_numpy()
     longitude_step = float(np.abs(np.diff(longitude)).mean())
@@ -164,7 +159,6 @@ def write_nodata_geojson(temperature: xr.DataArray) -> None:
 
 def main() -> None:
     """Download, contour, and export the Iowa land-surface-temperature map data."""
-
     OUTPUT_DIRECTORY.mkdir(exist_ok=True)
     temperature = load_temperature()
     bands = write_geojson(temperature)

@@ -24,7 +24,6 @@ LEVELS_KELVIN = (240.0, 260.0, 280.0)
 
 def load_fixture() -> tuple[xr.DataArray, dict[str, object]]:
     """Load the compact, pinned time-zero air-temperature field."""
-
     with np.load(FIXTURE) as archive:
         metadata = json.loads(str(archive["metadata"]))
         data = xr.DataArray(
@@ -45,7 +44,6 @@ def load_fixture() -> tuple[xr.DataArray, dict[str, object]]:
 
 def main() -> None:
     """Generate, validate, and dissolve the example's filled bands."""
-
     data, metadata = load_fixture()
     bands = isobands.from_raster(data, levels=LEVELS_KELVIN, crs="EPSG:4326")
     expected_columns = {"min_value", "max_value", "geometry"}
