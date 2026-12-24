@@ -22,6 +22,7 @@ repos:
       - id: forbid-submodules
       - id: end-of-file-fixer
         stages: [pre-commit]
+        exclude: ^docs/map/
       - id: debug-statements
       - id: check-ast
       - id: detect-private-key
@@ -58,6 +59,8 @@ repos:
           (?x)^(
             tests/cassettes/.*|
             tests/.*|
+            benchmarks/.*|
+            examples/data/.*|
             uv.lock|
             package-lock.json|
             \.github/workflows/.*\.yaml

@@ -45,15 +45,17 @@ jobs:
           test "$(gdal-config --version)" = "3.13.2"
           command -v gdal_contour
           echo "${CONDA_PREFIX}/bin" >> "$GITHUB_PATH"
-          echo "GDAL_CONFIG=${CONDA_PREFIX}/bin/gdal-config" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=${CONDA_PREFIX}/lib" >> "$GITHUB_ENV"
-          echo "DYLD_FALLBACK_LIBRARY_PATH=${CONDA_PREFIX}/lib" >> "$GITHUB_ENV"
+          {
+            echo "GDAL_CONFIG=${CONDA_PREFIX}/bin/gdal-config"
+            echo "LD_LIBRARY_PATH=${CONDA_PREFIX}/lib"
+            echo "DYLD_FALLBACK_LIBRARY_PATH=${CONDA_PREFIX}/lib"
+          } >> "$GITHUB_ENV"
 
       - name: Install Python dependencies
         run: make install-dev
 
       - name: Run static checks
-        run: make check
+        run: make check manifest-check
 
       - name: Prune uv cache
         run: uv cache prune --ci
@@ -122,9 +124,11 @@ jobs:
           test "$(gdal-config --version)" = "${{ matrix.gdal }}"
           command -v gdal_contour
           echo "${CONDA_PREFIX}/bin" >> "$GITHUB_PATH"
-          echo "GDAL_CONFIG=${CONDA_PREFIX}/bin/gdal-config" >> "$GITHUB_ENV"
-          echo "LD_LIBRARY_PATH=${CONDA_PREFIX}/lib" >> "$GITHUB_ENV"
-          echo "DYLD_FALLBACK_LIBRARY_PATH=${CONDA_PREFIX}/lib" >> "$GITHUB_ENV"
+          {
+            echo "GDAL_CONFIG=${CONDA_PREFIX}/bin/gdal-config"
+            echo "LD_LIBRARY_PATH=${CONDA_PREFIX}/lib"
+            echo "DYLD_FALLBACK_LIBRARY_PATH=${CONDA_PREFIX}/lib"
+          } >> "$GITHUB_ENV"
 
       - id: install-python
         name: Install Python
