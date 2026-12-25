@@ -2,54 +2,35 @@
 
 UV ?= uv
 UV_PYTHON ?=
-GDAL_PYTHON ?=
 PACKAGE ?=
 PYTHON ?= python3
 COVERAGE_FAIL_UNDER ?= 80
 TEST_WORKERS ?= 0
 GDAL_CONFIG ?= gdal-config
-GDAL_BASELINE ?= 313
 PACKAGE_CHECK_DIR ?= .package-check
 PACKAGE_CHECK_PYTHON ?=
-PACKAGE_CHECK_NO_DEPS ?= 0
 BENCHMARK_REPEATS ?=
 BENCHMARK_WARMUPS ?= 1
 BENCHMARK_GRID ?= 500x1000
 BENCHMARK_RESULTS_DIR ?= benchmarks/results
 GDAL_CONFIG_PATH = $(shell command -v "$(GDAL_CONFIG)" 2>/dev/null)
 UV_ENV = UV_NO_ENV_FILE=1 GDAL_CONFIG="$(GDAL_CONFIG_PATH)" PATH="$(dir $(GDAL_CONFIG_PATH)):$$PATH"
-ifeq ($(strip $(GDAL_PYTHON)),)
-RUN = $(UV_ENV) $(if $(UV_PYTHON),UV_PYTHON=$(UV_PYTHON)) $(UV) run --no-sync
-INSTALL_TEST = $(UV_ENV) $(UV) sync --group test --extra "$(GDAL_EXTRA)" --locked $(if $(UV_PYTHON),--python $(UV_PYTHON))
-else
-RUN = $(UV_ENV) "$(GDAL_PYTHON)" -m
-INSTALL_TEST = $(UV_ENV) $(UV) pip install --python "$(GDAL_PYTHON)" --group test -e .
-endif
-BENCHMARK_RUN = PYTHONPATH="$(CURDIR)/src" $(UV_ENV) $(if $(UV_PYTHON),UV_PYTHON=$(UV_PYTHON)) $(UV) run --group benchmark --no-sync
+# GDAL is never installed from uv.lock. Bring your own: activate a conda-forge
+# environment that has GDAL (CI does this with palewire/setup-gdal), or run
+# `make install-gdal-binding` to build the Python binding against a system GDAL.
+# When VIRTUAL_ENV is set, uv installs into that environment instead of .venv.
+UV_ACTIVE = $(if $(VIRTUAL_ENV),--active)
+RUN = $(UV_ENV) $(if $(UV_PYTHON),UV_PYTHON=$(UV_PYTHON)) $(UV) run --no-sync $(UV_ACTIVE)
+SYNC = $(UV_ENV) $(UV) sync --inexact --locked $(UV_ACTIVE) $(if $(UV_PYTHON),--python $(UV_PYTHON))
+BENCHMARK_RUN = PYTHONPATH="$(CURDIR)/src" $(UV_ENV) $(if $(UV_PYTHON),UV_PYTHON=$(UV_PYTHON)) $(UV) run --group benchmark --no-sync $(UV_ACTIVE)
 
-ifeq ($(GDAL_BASELINE),310)
-GDAL_VERSION := 3.10.2
-GDAL_EXTRA := gdal310
-else ifeq ($(GDAL_BASELINE),311)
-GDAL_VERSION := 3.11.5
-GDAL_EXTRA := gdal311
-else ifeq ($(GDAL_BASELINE),312)
-GDAL_VERSION := 3.12.2
-GDAL_EXTRA := gdal312
-else ifeq ($(GDAL_BASELINE),313)
-GDAL_VERSION := 3.13.2
-GDAL_EXTRA := gdal313
-else
-$(error GDAL_BASELINE must be 310, 311, 312, or 313)
-endif
-
-.PHONY: all help bootstrap link-skills prune-worktrees run dependency-check workflow-check suppression-check manifest-check gdal-check install install-all install-dev install-test install-docs install-benchmarks benchmark-smoke benchmark check verify diff-check lint format-check format fix type-check test test-serial test-parallel coverage build package-check package-verify docs docs-check linkcheck build-docs serve-docs hooks clean
+.PHONY: all help bootstrap install-gdal-binding link-skills prune-worktrees run dependency-check workflow-check suppression-check manifest-check gdal-check install install-all install-dev install-test install-docs install-benchmarks benchmark-smoke benchmark check verify diff-check lint format-check format fix type-check test test-serial test-parallel coverage build package-check package-verify docs docs-check linkcheck build-docs serve-docs hooks clean
 
 help: ## Show available commands
 	@awk 'BEGIN {FS = ":.*## "}; /^[a-zA-Z0-9_-]+:.*## / {printf "%-18s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 bootstrap: gdal-check ## Prepare this checkout and install locked dependencies
-	$(UV_ENV) $(PYTHON) scripts/worktree_bootstrap.py --uv "$(UV)" --extra "$(GDAL_EXTRA)"
+	$(UV_ENV) $(PYTHON) scripts/worktree_bootstrap.py --uv "$(UV)"
 	$(MAKE) link-skills
 
 link-skills: ## Link .claude/skills to .github/skills so Claude Code finds the project skills
@@ -68,24 +49,28 @@ run: ## Run any command in the project environment, for example: make run ARGS="
 
 install: install-all ## Install all development dependencies
 
-gdal-check: ## Verify the configured GDAL system development installation
-	@command -v "$(GDAL_CONFIG)" >/dev/null || { echo "Install GDAL $(GDAL_VERSION) and set GDAL_CONFIG to its gdal-config executable."; exit 2; }
-	@test "$$($(GDAL_CONFIG) --version)" = "$(GDAL_VERSION)" || { echo "GDAL $(GDAL_VERSION) is required; found $$($(GDAL_CONFIG) --version)."; exit 2; }
+gdal-check: ## Verify that gdal-config is available and report its GDAL version
+	@command -v "$(GDAL_CONFIG)" >/dev/null || { echo "Install GDAL and set GDAL_CONFIG to its gdal-config executable."; exit 2; }
+	@echo "Using GDAL $$($(GDAL_CONFIG) --version)"
+
+install-gdal-binding: gdal-check ## Build the Python GDAL binding that matches the system GDAL
+	$(UV_ENV) $(UV) pip install $(if $(VIRTUAL_ENV),,--python .venv) numpy setuptools wheel
+	$(UV_ENV) $(UV) pip install $(if $(VIRTUAL_ENV),,--python .venv) --no-build-isolation "GDAL==$$($(GDAL_CONFIG) --version)"
 
 install-all: gdal-check ## Install every optional dependency group
-	$(UV_ENV) $(UV) sync --all-groups --extra "$(GDAL_EXTRA)" --locked
+	$(SYNC) --all-groups
 
 install-dev: gdal-check ## Install dependencies for static checks
-	$(UV_ENV) $(UV) sync --group dev --extra "$(GDAL_EXTRA)" --locked
+	$(SYNC) --group dev
 
 install-test: gdal-check ## Install dependencies for tests
-	$(INSTALL_TEST)
+	$(SYNC) --group test
 
 install-docs: gdal-check ## Install dependencies for documentation
-	$(UV_ENV) $(UV) sync --group docs --extra "$(GDAL_EXTRA)" --locked
+	$(SYNC) --group docs
 
 install-benchmarks: gdal-check ## Install benchmark dependencies
-	$(UV_ENV) $(UV) sync --group benchmark --extra "$(GDAL_EXTRA)" --locked
+	$(SYNC) --group benchmark
 
 all: verify ## Run the complete verification suite
 
@@ -109,8 +94,9 @@ fix: ## Apply Ruff lint fixes and formatting
 	$(RUN) ruff check --fix
 	$(RUN) ruff format
 
+# ty rejects a VIRTUAL_ENV that is a conda environment, so hand it over as CONDA_PREFIX.
 type-check: ## Check static types with ty
-	$(RUN) ty check
+	$(RUN) env -u VIRTUAL_ENV $(if $(VIRTUAL_ENV),CONDA_PREFIX="$(VIRTUAL_ENV)") ty check
 
 dependency-check: ## Check dependency declarations with Deptry
 	$(RUN) deptry .
@@ -148,22 +134,15 @@ benchmark-smoke: install-benchmarks ## Run fixture benchmark correctness smoke t
 benchmark: install-benchmarks ## Run full downloaded-data benchmark
 	$(BENCHMARK_RUN) python -m benchmarks --mode full --repeats $(if $(BENCHMARK_REPEATS),$(BENCHMARK_REPEATS),5) --warmups $(BENCHMARK_WARMUPS) --grid $(BENCHMARK_GRID) --json "$(BENCHMARK_RESULTS_DIR)/full.json" --markdown "$(BENCHMARK_RESULTS_DIR)/full.md"
 
-package-check: gdal-check ## Build, install, and import PACKAGE in an isolated environment
+package-check: ## Build, install, and import PACKAGE in the active environment (which must already have GDAL)
 	@test -n "$(PACKAGE)" || { echo "Set PACKAGE to the library import name."; exit 2; }
-	@test "$(PACKAGE_CHECK_NO_DEPS)" = 0 -o "$(PACKAGE_CHECK_NO_DEPS)" = 1 || { echo "PACKAGE_CHECK_NO_DEPS must be 0 or 1."; exit 2; }
 	@set -e; rm -rf "$(PACKAGE_CHECK_DIR)"; trap 'rm -rf "$(PACKAGE_CHECK_DIR)"' EXIT; mkdir -p "$(PACKAGE_CHECK_DIR)/dist"; \
-	if test "$(PACKAGE_CHECK_NO_DEPS)" = 1; then \
-		test -n "$(PACKAGE_CHECK_PYTHON)" || { echo "Set PACKAGE_CHECK_PYTHON to an environment with all runtime dependencies when PACKAGE_CHECK_NO_DEPS=1."; exit 2; }; \
-		"$(PACKAGE_CHECK_PYTHON)" -c 'import geopandas, numpy, pyproj, shapely, xarray; from osgeo import gdal; assert gdal.VersionInfo("RELEASE_NAME") == "$(GDAL_VERSION)"'; \
-		$(UV_ENV) $(UV) build --wheel --out-dir "$(PACKAGE_CHECK_DIR)/dist"; \
-		$(UV_ENV) $(UV) pip install --python "$(PACKAGE_CHECK_PYTHON)" --reinstall --no-deps "$(PACKAGE_CHECK_DIR)"/dist/*.whl; \
-		"$(PACKAGE_CHECK_PYTHON)" -c 'import importlib; importlib.import_module("$(PACKAGE)")'; \
-	else \
-		$(UV_ENV) $(UV) build --wheel --out-dir "$(PACKAGE_CHECK_DIR)/dist"; \
-		UV_PROJECT_ENVIRONMENT="$(PACKAGE_CHECK_DIR)/venv" $(UV_ENV) $(UV) sync --extra "$(GDAL_EXTRA)" --locked --no-default-groups --no-editable; \
-		$(UV_ENV) $(UV) pip install --python "$(PACKAGE_CHECK_DIR)/venv/bin/python" --reinstall --no-deps "$(PACKAGE_CHECK_DIR)"/dist/*.whl; \
-		"$(PACKAGE_CHECK_DIR)/venv/bin/python" -c 'import importlib; importlib.import_module("$(PACKAGE)")'; \
-	fi; \
+	python_executable="$(PACKAGE_CHECK_PYTHON)"; \
+	if test -z "$$python_executable"; then python_executable="$$($(RUN) python -c 'import sys; print(sys.executable)')"; fi; \
+	"$$python_executable" -c 'import geopandas, numpy, pyproj, shapely, xarray; from osgeo import gdal; print("GDAL", gdal.VersionInfo("RELEASE_NAME"))'; \
+	$(UV_ENV) $(UV) build --wheel --out-dir "$(PACKAGE_CHECK_DIR)/dist"; \
+	$(UV_ENV) $(UV) pip install --python "$$python_executable" --reinstall --no-deps "$(PACKAGE_CHECK_DIR)"/dist/*.whl; \
+	"$$python_executable" -c 'import importlib; importlib.import_module("$(PACKAGE)")'; \
 	rm -rf "$(PACKAGE_CHECK_DIR)"
 
 package-verify: package-check coverage ## Run package import and coverage checks

@@ -4,6 +4,12 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      grid:
+        description: "Which test matrix to run"
+        type: choice
+        options: [subset, full]
+        default: full
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
@@ -13,6 +19,61 @@ permissions:
   contents: read
 
 jobs:
+  plan:
+    name: Plan test matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - id: plan
+        name: Choose the matrix
+        env:
+          EVENT: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          GRID: ${{ inputs.grid }}
+        run: |
+          # Every pull request and push runs a representative subset. The full grid
+          # runs only when started by hand and on release tags. Nothing is scheduled.
+          # Support policy: the four newest GDAL feature releases plus any version a
+          # downstream project pins (3.13.2 on Python 3.12). When a new feature release
+          # ships, add it here and drop the oldest.
+          kind=subset
+          if [[ "$EVENT" == "workflow_dispatch" && "$GRID" == "full" ]]; then kind=full; fi
+          if [[ "$REF_TYPE" == "tag" ]]; then kind=full; fi
+          echo "Using the $kind matrix"
+          if [[ "$kind" == "full" ]]; then
+            matrix="$(jq -cn '
+              [ ("ubuntu-latest","macos-latest","macos-15-intel","windows-latest") as $os
+                | ("3.10","3.11","3.12","3.13") as $gdal
+                | ("3.11","3.12","3.13","3.14") as $python
+                | {mode: "conda", os: $os, gdal: $gdal, python: $python} ]
+              + [ ("ubuntu-latest","macos-latest") as $os
+                | ("3.11","3.12","3.13","3.14") as $python
+                | {mode: "system", os: $os, gdal: "system", python: $python} ]')"
+          else
+            matrix='[
+              {"mode":"conda","os":"ubuntu-latest","gdal":"3.10","python":"3.11"},
+              {"mode":"conda","os":"ubuntu-latest","gdal":"3.11","python":"3.12"},
+              {"mode":"conda","os":"ubuntu-latest","gdal":"3.12","python":"3.13"},
+              {"mode":"conda","os":"ubuntu-latest","gdal":"3.13","python":"3.14"},
+              {"mode":"conda","os":"ubuntu-latest","gdal":"3.13.2","python":"3.12"},
+              {"mode":"conda","os":"macos-latest","gdal":"3.10","python":"3.14"},
+              {"mode":"conda","os":"macos-latest","gdal":"3.12","python":"3.11"},
+              {"mode":"conda","os":"macos-latest","gdal":"3.13.2","python":"3.12"},
+              {"mode":"conda","os":"macos-15-intel","gdal":"3.11","python":"3.13"},
+              {"mode":"conda","os":"macos-15-intel","gdal":"3.13","python":"3.11"},
+              {"mode":"conda","os":"macos-15-intel","gdal":"3.12","python":"3.12"},
+              {"mode":"conda","os":"windows-latest","gdal":"3.10","python":"3.13"},
+              {"mode":"conda","os":"windows-latest","gdal":"3.11","python":"3.11"},
+              {"mode":"conda","os":"windows-latest","gdal":"3.12","python":"3.14"},
+              {"mode":"conda","os":"windows-latest","gdal":"3.13.2","python":"3.12"},
+              {"mode":"system","os":"ubuntu-latest","gdal":"system","python":"3.11"},
+              {"mode":"system","os":"ubuntu-latest","gdal":"system","python":"3.14"},
+              {"mode":"system","os":"macos-latest","gdal":"system","python":"3.13"}
+            ]'
+          fi
+          echo "matrix=$(echo "$matrix" | jq -c .)" >> "$GITHUB_OUTPUT"
+
   check:
     name: Check project
     runs-on: ubuntu-latest
@@ -22,287 +83,73 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Setup uv
-        uses: astral-sh/setup-uv@v7
+      - id: gdal
+        name: Set up GDAL and the project
+        uses: palewire/setup-gdal@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
         with:
-          version: "0.10.7"
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
-
-      - name: Install system GDAL
-        uses: mamba-org/setup-micromamba@v3
-        with:
-          environment-name: gdal
-          create-args: >-
-            python=3.13
-            gdal=3.13.2
-          init-shell: bash
-
-      - name: Configure GDAL build environment
-        shell: bash -el {0}
-        run: |
-          gdal-config --version
-          test "$(gdal-config --version)" = "3.13.2"
-          command -v gdal_contour
-          echo "${CONDA_PREFIX}/bin" >> "$GITHUB_PATH"
-          {
-            echo "GDAL_CONFIG=${CONDA_PREFIX}/bin/gdal-config"
-            echo "LD_LIBRARY_PATH=${CONDA_PREFIX}/lib"
-            echo "DYLD_FALLBACK_LIBRARY_PATH=${CONDA_PREFIX}/lib"
-          } >> "$GITHUB_ENV"
-
-      - name: Install Python dependencies
-        run: make install-dev
+          gdal-version: "3.13.2"
+          python-version: "3.13"
+          uv-version: "0.10.7"
+          uv-sync-args: "--locked --group dev"
 
       - name: Run static checks
+        env:
+          VIRTUAL_ENV: ${{ steps.gdal.outputs.environment-path }}
         run: make check manifest-check
 
-      - name: Prune uv cache
-        run: uv cache prune --ci
-
-  test-python:
-    name: Test Python ${{ matrix.python }} / GDAL ${{ matrix.gdal }}
-    runs-on: ubuntu-latest
+  test:
+    name: Test ${{ matrix.os }} / GDAL ${{ matrix.gdal }} / Python ${{ matrix.python }}
+    needs: plan
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        include:
-          - python: "3.11"
-            gdal: "3.12.2"
-            gdal_baseline: 312
-          - python: "3.12"
-            gdal: "3.12.2"
-            gdal_baseline: 312
-          - python: "3.13"
-            gdal: "3.10.2"
-            gdal_baseline: 310
-          - python: "3.13"
-            gdal: "3.11.5"
-            gdal_baseline: 311
-            pip_extra: true
-          - python: "3.13"
-            gdal: "3.12.2"
-            gdal_baseline: 312
-          - python: "3.13"
-            gdal: "3.13.2"
-            gdal_baseline: 313
-            pip_extra: true
-          - python: "3.14"
-            gdal: "3.12.2"
-            gdal_baseline: 312
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
         with:
           persist-credentials: false
 
-      - id: install-uv
-        name: Install uv
-        uses: astral-sh/setup-uv@v7
+      - id: conda
+        name: Set up conda-forge GDAL and the project
+        if: matrix.mode == 'conda'
+        uses: palewire/setup-gdal@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
         with:
-          version: "0.10.7"
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
+          gdal-version: ${{ matrix.gdal }}
+          python-version: ${{ matrix.python }}
+          uv-version: "0.10.7"
+          uv-sync-args: "--locked --group test"
 
-      - name: Install system GDAL
-        uses: mamba-org/setup-micromamba@v3
+      - id: system
+        name: Set up system GDAL and the project
+        if: matrix.mode == 'system'
+        uses: palewire/setup-gdal/system@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
         with:
-          environment-name: gdal
-          create-args: >-
-            python=3.13
-            gdal=${{ matrix.gdal }}
-            geopandas
-            numpy
-            pyproj
-            shapely
-            xarray
-          init-shell: bash
-
-      - name: Configure GDAL build environment
-        shell: bash -el {0}
-        run: |
-          gdal-config --version
-          test "$(gdal-config --version)" = "${{ matrix.gdal }}"
-          command -v gdal_contour
-          echo "${CONDA_PREFIX}/bin" >> "$GITHUB_PATH"
-          {
-            echo "GDAL_CONFIG=${CONDA_PREFIX}/bin/gdal-config"
-            echo "LD_LIBRARY_PATH=${CONDA_PREFIX}/lib"
-            echo "DYLD_FALLBACK_LIBRARY_PATH=${CONDA_PREFIX}/lib"
-          } >> "$GITHUB_ENV"
-
-      - id: install-python
-        name: Install Python
-        run: uv python install ${{ matrix.python }}
-
-      - id: install-python-dependencies
-        name: Install Python dependencies
-        if: matrix.gdal_baseline == 312
-        run: make install-test GDAL_BASELINE=312 UV_PYTHON=${{ matrix.python }}
-
-      - id: install-conda-gdal-dependencies
-        name: Install conda GDAL Python dependencies
-        if: matrix.gdal_baseline != 312
-        shell: bash -el {0}
-        run: >-
-          make install-test GDAL_BASELINE=${{ matrix.gdal_baseline }}
-          GDAL_PYTHON="${CONDA_PREFIX}/bin/python"
-
-      - id: tests
-        name: Run tests
-        if: matrix.gdal_baseline == 312
-        run: make test GDAL_BASELINE=312 UV_PYTHON=${{ matrix.python }}
-
-      - id: tests-conda-gdal
-        name: Run conda GDAL tests
-        if: matrix.gdal_baseline != 312
-        shell: bash -el {0}
-        run: >-
-          make test GDAL_BASELINE=${{ matrix.gdal_baseline }}
-          GDAL_PYTHON="${CONDA_PREFIX}/bin/python"
-
-      - name: Verify GDAL 3.12 package distribution
-        if: matrix.python == '3.13' && matrix.gdal_baseline == 312
-        run: make package-verify PACKAGE=isobands GDAL_BASELINE=312
-
-      - name: Verify conda GDAL package distribution
-        if: matrix.gdal_baseline != 312
-        shell: bash -el {0}
-        run: >-
-          make package-verify PACKAGE=isobands GDAL_BASELINE=${{ matrix.gdal_baseline }}
-          GDAL_PYTHON="${CONDA_PREFIX}/bin/python"
-          PACKAGE_CHECK_NO_DEPS=1
-          PACKAGE_CHECK_PYTHON="${CONDA_PREFIX}/bin/python"
-
-      - name: Install compiler for GDAL pip binding
-        if: matrix.pip_extra
-        shell: bash -el {0}
-        run: micromamba install -y -n gdal -c conda-forge compilers
-
-      - name: Build matching GDAL pip binding extra
-        if: matrix.pip_extra
-        run: >-
-          make install-test GDAL_BASELINE=${{ matrix.gdal_baseline }}
-          UV_PYTHON=${{ matrix.python }}
-
-      - name: Verify matching GDAL pip binding extra
-        if: matrix.pip_extra
-        run: >-
-          uv run --no-sync python -c
-          'from osgeo import gdal; assert gdal.VersionInfo("RELEASE_NAME") == "${{ matrix.gdal }}"'
-
-      - name: Prune uv cache
-        run: uv cache prune --ci
-
-  test-macos:
-    name: Smoke test macOS
-    runs-on: macos-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Setup uv
-        uses: astral-sh/setup-uv@v7
-        with:
-          version: "0.10.7"
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
-
-      - name: Install system GDAL
-        uses: mamba-org/setup-micromamba@v3
-        with:
-          environment-name: gdal
-          create-args: >-
-            python=3.13
-            gdal=3.13.2
-          init-shell: bash
-
-      - name: Configure GDAL build environment
-        shell: bash -el {0}
-        run: |
-          gdal-config --version
-          test "$(gdal-config --version)" = "3.13.2"
-          command -v gdal_contour
-          echo "${CONDA_PREFIX}/bin" >> "$GITHUB_PATH"
-          echo "GDAL_CONFIG=${CONDA_PREFIX}/bin/gdal-config" >> "$GITHUB_ENV"
-          echo "DYLD_FALLBACK_LIBRARY_PATH=${CONDA_PREFIX}/lib" >> "$GITHUB_ENV"
-
-      - name: Install Python
-        run: uv python install 3.13
-
-      - name: Install Python dependencies
-        run: make install-test UV_PYTHON=3.13
+          python-version: ${{ matrix.python }}
+          uv-version: "0.10.7"
+          sync: "true"
+          uv-sync-args: "--locked --group test"
 
       - name: Run tests
-        run: make test UV_PYTHON=3.13
+        shell: bash
+        env:
+          VIRTUAL_ENV: ${{ steps.conda.outputs.environment-path || steps.system.outputs.environment-path }}
+          UV_NO_ENV_FILE: "1"
+        run: uv run --active --no-sync pytest -n 0 -sv
 
-      - name: Prune uv cache
-        run: uv cache prune --ci
-
-  test-windows:
-    name: Smoke test Windows
-    runs-on: windows-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - name: Setup uv
-        uses: astral-sh/setup-uv@v7
-        with:
-          version: "0.10.7"
-          enable-cache: true
-          cache-dependency-glob: "uv.lock"
-
-      - name: Install conda-forge runtime dependencies
-        uses: mamba-org/setup-micromamba@v3
-        with:
-          environment-name: gdal
-          create-args: >-
-            python=3.13
-            gdal=3.13.2
-            geopandas
-            numpy
-            pyproj
-            shapely
-            xarray
-          channels: conda-forge
-          init-shell: bash
-
-      - name: Build and install wheel
-        shell: bash -el {0}
+      - name: Build wheel, install it, and contour from it
+        shell: bash
+        env:
+          PYTHON_PATH: ${{ steps.conda.outputs.python-path || steps.system.outputs.python-path }}
+          UV_NO_ENV_FILE: "1"
         run: |
-          if [ "${RUNNER_OS}" = "Windows" ]; then
-            python_executable="${CONDA_PREFIX}/python.exe"
-          else
-            python_executable="${CONDA_PREFIX}/bin/python"
-          fi
-          test -x "${python_executable}"
-          printf 'Using interpreter: %s\n' "${python_executable}"
-          "${python_executable}" --version
           uv build --wheel --out-dir dist
-          uv pip install --python "${python_executable}" --reinstall --no-deps dist/*.whl
-
-      - name: Import and contour from installed wheel
-        shell: bash -el {0}
-        run: |
-          if [ "${RUNNER_OS}" = "Windows" ]; then
-            python_executable="${CONDA_PREFIX}/python.exe"
-          else
-            python_executable="${CONDA_PREFIX}/bin/python"
-          fi
-          test -x "${python_executable}"
-          printf 'Using interpreter: %s\n' "${python_executable}"
-          "${python_executable}" --version
-          "${python_executable}" - <<'PY'
+          uv pip install --python "$PYTHON_PATH" --reinstall --no-deps dist/*.whl
+          "$PYTHON_PATH" - <<'PY'
           import isobands
-          import numpy as np
           import xarray as xr
-          from osgeo import gdal
 
-          assert gdal.VersionInfo("RELEASE_NAME") == "3.13.2"
           data = xr.DataArray(
               [[0.0, 1.0], [2.0, 3.0]],
               dims=("lat", "lon"),
@@ -311,12 +158,14 @@ jobs:
           result = isobands.from_raster(data, levels=[1.5], crs="EPSG:4326")
           assert len(result) == 2
           assert result.geometry.is_valid.all()
+          report = isobands.check()
+          assert report.ok, report.to_dict()
           PY
 
   build:
     name: Build release candidate
     runs-on: ubuntu-latest
-    needs: [check, test-python, test-macos, test-windows]
+    needs: [check, test]
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -418,36 +267,22 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - name: Setup uv
-        uses: astral-sh/setup-uv@v7
+      - id: gdal
+        name: Install matching conda-forge runtime dependencies
+        uses: palewire/setup-gdal@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
         with:
-          version: "0.10.7"
-
-      - name: Install matching conda-forge runtime dependencies
-        uses: mamba-org/setup-micromamba@v3
-        with:
-          environment-name: gdal
-          create-args: >-
-            python=3.13
-            gdal=3.12.2
-            geopandas
-            numpy
-            pyproj
-            shapely
-            xarray
-          channels: conda-forge
-          init-shell: bash
+          gdal-version: "3.12.2"
+          python-version: "3.13"
+          uv-version: "0.10.7"
+          packages: geopandas numpy pyproj shapely xarray
+          sync: "false"
 
       - name: Retry clean PyPI install and smoke test
-        shell: bash -el {0}
+        shell: bash
         env:
           ISOBANDS_VERSION: ${{ github.ref_name }}
+          python_executable: ${{ steps.gdal.outputs.python-path }}
         run: |
-          if [ "${RUNNER_OS}" = "Windows" ]; then
-            python_executable="${CONDA_PREFIX}/python.exe"
-          else
-            python_executable="${CONDA_PREFIX}/bin/python"
-          fi
           test -x "${python_executable}"
           printf 'Using interpreter: %s\n' "${python_executable}"
           "${python_executable}" --version

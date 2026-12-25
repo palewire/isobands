@@ -8,11 +8,13 @@ from importlib import import_module
 from importlib.metadata import version
 from typing import Any, Literal
 
+# Supported GDAL feature releases: the four newest, plus any version pinned by a
+# downstream project. Any patch release of a feature release counts.
 _SUPPORTED_GDAL_VERSIONS = (
-    (3, 10, 2),
-    (3, 11, 5),
-    (3, 12, 2),
-    (3, 13, 2),
+    (3, 10),
+    (3, 11),
+    (3, 12),
+    (3, 13),
 )
 _DIAGNOSTIC_FAILURES = (
     AttributeError,
@@ -32,7 +34,7 @@ _CHECK_NAMES = (
 GDAL_INSTALL_GUIDANCE = (
     "Install matching GDAL and Python bindings from conda-forge, or install the "
     "native GDAL library first and then use the matching "
-    "gdal310/gdal311/gdal312/gdal313 extra."
+    'gdal extra (pip install "isobands[gdal]").'
 )
 
 CheckName = Literal[
@@ -134,21 +136,24 @@ def _version_check(gdal: Any, binding_version: str) -> CheckResult:  # noqa: ANN
 def _supported_version_check(gdal: Any) -> CheckResult:  # noqa: ANN401
     native = _reported_version(gdal.VersionInfo("RELEASE_NAME") or "unknown")
     native_version_parts = _version_parts(native)
-    supported = native_version_parts in _SUPPORTED_GDAL_VERSIONS
-    tested = ", ".join(".".join(map(str, item)) for item in _SUPPORTED_GDAL_VERSIONS)
+    supported = (
+        native_version_parts is not None
+        and native_version_parts[:2] in _SUPPORTED_GDAL_VERSIONS
+    )
+    tested = ", ".join(f"{major}.{minor}" for major, minor in _SUPPORTED_GDAL_VERSIONS)
     return _result(
         "supported_gdal_version",
         supported,
         {"native": native, "tested": tested},
         (
-            "Installed GDAL matches a tested version."
+            "Installed GDAL is a tested feature release."
             if supported
-            else "Installed GDAL does not match a tested version."
+            else "Installed GDAL is not a tested feature release."
         ),
         (
             "No action needed."
             if supported
-            else f"Install one of the tested GDAL versions: {tested}."
+            else f"Install a patch release of one of the tested GDAL feature releases: {tested}."
         ),
     )
 

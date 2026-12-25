@@ -8,8 +8,8 @@ import pytest
 from isobands._gdal import _create_vector_layer, _import_gdal
 
 
-def test_missing_gdal_bindings_lists_all_supported_extras() -> None:
-    """Missing-binding guidance names every exact GDAL extra."""
+def test_missing_gdal_bindings_names_the_gdal_extra() -> None:
+    """Missing-binding guidance names the single gdal extra."""
 
     with (
         patch(
@@ -18,7 +18,7 @@ def test_missing_gdal_bindings_lists_all_supported_extras() -> None:
         ),
         pytest.raises(
             RuntimeError,
-            match="gdal310/gdal311/gdal312/gdal313",
+            match=r"isobands\[gdal\]",
         ),
     ):
         _import_gdal()

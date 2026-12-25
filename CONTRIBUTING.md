@@ -29,32 +29,53 @@ conda install -c conda-forge gdal=3.13.2 geopandas numpy pyproj shapely xarray
 
 ## Development workflow
 
-With GDAL 3.13.2 installed, prepare a checkout or a linked Git worktree with:
+GDAL is not installed from `uv.lock`, because GDAL's PyPI package is source-only
+and must be built against a native library of the same version. Bring GDAL in
+one of two ways.
+
+With conda-forge (any supported version, Windows included), create an
+environment, activate it, and sync into it:
 
 ```sh
+conda create -n isobands -c conda-forge python=3.13 gdal=3.13
+conda activate isobands
 make bootstrap
 ```
 
-It installs the locked dependencies and, in a worktree, links the shared `.env`
-file if one exists. Run `make check` for quick checks and `make verify` before
-opening a pull request. `make prune-worktrees` lists finished worktrees you can
-remove.
-
-To test a nondefault 3.10.2, 3.11.5, or 3.12.2 conda-forge baseline, install
-the test group into its matching active environment. This example uses 3.10.2:
+With a system GDAL (`gdal-config` on your path), install the matching binding
+into the project environment:
 
 ```sh
-make install-test GDAL_BASELINE=310 GDAL_PYTHON="$(command -v python)"
+make bootstrap
+make install-gdal-binding
 ```
 
-Then run that selected baseline's full test suite:
+`make bootstrap` installs the locked dependencies and, in a worktree, links the
+shared `.env` file if one exists. When a conda environment is active, the make
+commands install into it and keep its GDAL. Run `make check` for quick checks and
+`make verify` before opening a pull request. `make prune-worktrees` lists
+finished worktrees you can remove.
 
-```sh
-make test GDAL_BASELINE=310 GDAL_PYTHON="$(command -v python)"
-```
+To test another GDAL release, create a conda environment with that version
+(for example `gdal=3.10`) and run `make install-test` then `make test`.
 
-For the default GDAL 3.13.2 baseline, install all locked dependency groups and
-run the complete local suite:
+Continuous integration uses
+[palewire/setup-gdal](https://github.com/palewire/setup-gdal) to do the same. A
+representative set of GDAL, Python and operating system combinations runs on
+every pull request. The full grid runs only when started by hand from the
+Actions tab (Continuous deployment, Run workflow, grid `full`) and on release
+tags. Nothing runs on a schedule.
+
+### GDAL support policy
+
+We support the four newest GDAL feature releases plus any version pinned by a
+downstream project. When a new feature release ships, add it to the test matrix
+in `.github/workflows/continuous-deployment.yaml`, add it to the tested list in
+`src/isobands/_diagnostics.py`, move the upper bound of the `gdal` extra in
+`pyproject.toml`, and drop the oldest.
+
+For a complete local run, install all locked dependency groups and run the
+suite:
 
 ```sh
 make install

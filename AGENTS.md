@@ -16,10 +16,14 @@ from gridded data using GDAL.
 
 ## Project Setup
 
-`isobands` needs a system GDAL that matches one of the supported baselines
-(3.10, 3.11, 3.12, or 3.13). See `CONTRIBUTING.md`. The Makefile defaults to
-`GDAL_BASELINE=313`; set it, or `GDAL_PYTHON` for a conda environment, to use a
-different baseline.
+`isobands` needs GDAL and matching Python bindings from one of the supported
+feature releases (3.10, 3.11, 3.12, or 3.13). GDAL is not in `uv.lock`'s
+installed set: CI gets it from `palewire/setup-gdal` (conda-forge, any version
+and Python), and local work uses an active conda environment with GDAL or
+`make install-gdal-binding` against a system GDAL. See `CONTRIBUTING.md`. The
+one `gdal` extra in `pyproject.toml` is only for users who run
+`pip install isobands[gdal]`. The support policy: the four newest GDAL feature
+releases plus any version pinned by a downstream project.
 
 Keep only publishable, user-facing optional features in
 `[project.optional-dependencies]`. Development, test, documentation, benchmark,
