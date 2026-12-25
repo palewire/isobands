@@ -94,8 +94,9 @@ fix: ## Apply Ruff lint fixes and formatting
 	$(RUN) ruff check --fix
 	$(RUN) ruff format
 
+# ty rejects a VIRTUAL_ENV that is a conda environment, so hand it over as CONDA_PREFIX.
 type-check: ## Check static types with ty
-	$(RUN) ty check
+	$(RUN) env -u VIRTUAL_ENV $(if $(VIRTUAL_ENV),CONDA_PREFIX="$(VIRTUAL_ENV)") ty check
 
 dependency-check: ## Check dependency declarations with Deptry
 	$(RUN) deptry .
