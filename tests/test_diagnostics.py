@@ -52,7 +52,7 @@ def test_check_reports_missing_bindings_without_raising(
         "contour_smoke",
     ]
     assert report.checks[0].observed == {"error": "ImportError"}
-    assert "gdal310/gdal311/gdal312/gdal313" in report.checks[0].guidance
+    assert "isobands[gdal]" in report.checks[0].guidance
     assert json.loads(json.dumps(report.to_dict())) == report.to_dict()
 
 
@@ -125,6 +125,23 @@ def test_check_reports_missing_binding_metadata(
     assert report.checks[1].observed == {"error": "PackageNotFoundError"}
     assert report.checks[1].guidance == diagnostics.GDAL_INSTALL_GUIDANCE
     assert json.loads(json.dumps(report.to_dict())) == report.to_dict()
+
+
+def test_check_accepts_any_patch_of_a_tested_feature_release(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A newer patch release of a tested feature release is supported."""
+    monkeypatch.setattr(
+        diagnostics,
+        "load_gdal_modules",
+        lambda: (_FakeGdal(native="3.10.3"), object()),
+    )
+    monkeypatch.setattr(diagnostics, "_installed_binding_version", lambda: "3.10.3")
+
+    report = isobands.check()
+
+    assert report.checks[2].ok
+    assert report.checks[2].observed["tested"] == "3.10, 3.11, 3.12, 3.13"
 
 
 def test_check_reports_untested_version(monkeypatch: pytest.MonkeyPatch) -> None:

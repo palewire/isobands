@@ -11,22 +11,31 @@ GDAL errors, try one of the options below.
 
 ## Let pip build the binding
 
-You can let pip build the binding for you by choosing a GDAL version. The PyPI
-GDAL package is source-only: it compiles against the native GDAL library, which
+You can let pip build the binding for you with the `gdal` extra. The PyPI GDAL
+package is source-only: it compiles against the native GDAL library, which
 must already be installed with its development headers at the matching version.
-The latest tested version is GDAL 3.13.2.
 
 ```console
-pip install "isobands[gdal313]"
+pip install "isobands[gdal]"
 ```
 
-Installers for `gdal310`, `gdal311` and `gdal312` are also available.
+The extra accepts GDAL 3.10 up to, but not including, 3.14. If pip picks a
+release that does not match your native library, pin the binding to it
+yourself:
+
+```console
+pip install isobands "GDAL==$(gdal-config --version)"
+```
+
+GDAL support policy: the four newest GDAL feature releases (3.10 to 3.13 today)
+plus any version pinned by a downstream project. When a new feature release
+ships, it is added to the test matrix and the oldest is dropped.
 
 ## Install the native library first
 
 If the install fails with `gdal-config: No such file or directory`, the native
-library is missing. Install it first, then choose the extra matching the output
-of `gdal-config --version`.
+library is missing. Install it first, then install the `gdal` extra, or pin the
+binding to the output of `gdal-config --version` as shown above.
 
 On macOS:
 

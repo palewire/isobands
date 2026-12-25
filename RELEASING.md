@@ -28,6 +28,15 @@ Git tags through `setuptools-scm`; do not edit a version file.
       matching `CHANGELOG.md` section, then confirm it is public, not a draft or
       prerelease, and points to the expected tag and merge commit.
 
+## GDAL Support Policy
+
+We support the four newest GDAL feature releases plus any version pinned by a
+downstream project. When a new feature release ships, add it to the matrix in
+`.github/workflows/continuous-deployment.yaml` and drop the oldest. The `gdal`
+extra and the tested list in `src/isobands/_diagnostics.py` move with it. Tags
+run the full grid, so a release is tested against every supported GDAL, Python
+and operating system combination.
+
 ## Documentation Deployment
 
 Package documentation lives in this repository under `docs/`. The

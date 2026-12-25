@@ -16,18 +16,23 @@ Conda or system-managed environment already provides one of the
 pip install isobands
 ```
 
-For a pip-managed binding, first install the matching native GDAL 3.13.2
-development files — the PyPI GDAL package is source-only, and without them
-the build fails with `gdal-config: No such file or directory` — then use the
-recommended newest tested and installable extra:
+For a pip-managed binding, first install the native GDAL library with its
+development files. The PyPI GDAL package is source-only, and without them the
+build fails with `gdal-config: No such file or directory`. Then use the `gdal`
+extra:
 
 ```sh
-pip install "isobands[gdal313]"
+pip install "isobands[gdal]"
 ```
 
-GDAL 3.10.2, 3.11.5, and 3.12.2 remain tested compatibility choices through
-the matching `gdal310`, `gdal311`, and `gdal312` extras. See the [installation
-guide](docs/index.md) for exact versions and platform instructions.
+The extra accepts any GDAL from 3.10 up to, but not including, 3.14. The binding
+must match your native library, so if pip picks the wrong release, pin it
+yourself: `pip install isobands "GDAL==$(gdal-config --version)"`. See the
+[installation guide](docs/installation.md) for platform instructions.
+
+GDAL support policy: the four newest GDAL feature releases (3.10 to 3.13 today)
+plus any version pinned by a downstream project. When a new feature release
+ships, add it to the test matrix and drop the oldest.
 
 After installation, verify the active GDAL bindings and run a small in-memory
 contour test:

@@ -41,20 +41,10 @@ Issues = "https://github.com/palewire/isobands/issues"
 Changelog = "https://github.com/palewire/isobands/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-gdal310 = ["GDAL==3.10.2"]
-gdal311 = ["GDAL==3.11.5"]
-gdal312 = ["GDAL==3.12.2"]
-gdal313 = ["GDAL==3.13.2"]
-
-[tool.uv]
-conflicts = [
-    [{ extra = "gdal310" }, { extra = "gdal311" }],
-    [{ extra = "gdal310" }, { extra = "gdal312" }],
-    [{ extra = "gdal310" }, { extra = "gdal313" }],
-    [{ extra = "gdal311" }, { extra = "gdal312" }],
-    [{ extra = "gdal311" }, { extra = "gdal313" }],
-    [{ extra = "gdal312" }, { extra = "gdal313" }],
-]
+# Builds the Python binding with pip. GDAL's PyPI package is source-only and must
+# match the native GDAL library, so prefer pinning it yourself to the output of
+# `gdal-config --version`. The range is the supported feature releases.
+gdal = ["GDAL>=3.10,<3.14"]
 
 [dependency-groups]
 dev = [
@@ -238,7 +228,7 @@ unused-ignore-comment = "ignore"
 [tool.deptry.per_rule_ignores]
 # The scripts/ helpers run only in development, so a dev dependency is enough.
 DEP004 = ["click"]
-# GDAL is only an optional extra; users install the binding that matches their system GDAL.
+# GDAL is only an optional extra; users install the binding that matches their native GDAL.
 DEP002 = ["GDAL"]
 
 [tool.deptry]

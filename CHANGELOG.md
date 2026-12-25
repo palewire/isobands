@@ -10,9 +10,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ### Changed
 
+- Replace the `gdal310`, `gdal311`, `gdal312` and `gdal313` extras with one
+  `gdal` extra that accepts GDAL 3.10 up to, but not including, 3.14. Use
+  `pip install "isobands[gdal]"`, or pin the binding to your native library with
+  `pip install isobands "GDAL==$(gdal-config --version)"`.
+- `isobands.check()` now accepts any patch release of GDAL 3.10 to 3.13, not
+  only the exact patch releases that were tested earlier.
+- Document the GDAL support policy: the four newest GDAL feature releases plus
+  any version pinned by a downstream project.
+
 ### Fixed
 
 ### Removed
+
+- Remove the `gdal310`, `gdal311`, `gdal312` and `gdal313` extras. Use `gdal`.
 
 ### Security
 

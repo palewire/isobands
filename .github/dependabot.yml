@@ -17,10 +17,6 @@ updates:
       # (docutils 0.23) needs Python 3.12+, so Dependabot's single-version bump cannot
       # resolve while Python 3.11 is supported. uv moves it when Sphinx moves.
       - dependency-name: "docutils"
-      # The gdal310, gdal311, gdal312 and gdal313 extras are separate baselines that CI
-      # tests against matching native GDAL builds. Dependabot would set them all to one
-      # version. Paused until the GDAL policy is decided across projects.
-      - dependency-name: "gdal"
 
   - package-ecosystem: "github-actions"
     directory: "/"
