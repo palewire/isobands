@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
-### Added
+## [0.3.0] - 2026-12-25
 
 ### Changed
 
@@ -19,13 +19,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Document the GDAL support policy: the four newest GDAL feature releases plus
   any version pinned by a downstream project.
 
-### Fixed
-
 ### Removed
 
 - Remove the `gdal310`, `gdal311`, `gdal312` and `gdal313` extras. Use `gdal`.
-
-### Security
 
 ## [0.2.3] - 2026-08-21
 
