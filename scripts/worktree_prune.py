@@ -26,6 +26,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import locale
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -64,14 +65,38 @@ def run_command(
     program = shutil.which(argv[0])
     if program is None:
         raise FileNotFoundError(argv[0])
-    return subprocess.run(  # noqa: S603 - fixed git and gh argument lists, no shell
+    raw = subprocess.run(  # noqa: S603 - fixed git and gh argument lists, no shell
         [program, *argv[1:]],
         cwd=cwd,
         capture_output=True,
-        text=True,
         check=False,
         timeout=timeout,
     )
+    return subprocess.CompletedProcess(
+        raw.args, raw.returncode, _decode(raw.stdout), _decode(raw.stderr)
+    )
+
+
+def _decode(data: bytes) -> str:
+    """Turn command output into text.
+
+    Git prints UTF-8 on most systems, but on Windows it can use the local code
+    page for folder names. Try UTF-8 first and fall back to the local code page.
+
+    Args:
+        data: Raw output bytes.
+
+    Returns:
+        The decoded text.
+
+    Examples:
+        >>> _decode("café".encode())
+        'café'
+    """
+    try:
+        return data.decode("utf-8")
+    except UnicodeDecodeError:
+        return data.decode(locale.getpreferredencoding(False), errors="replace")
 
 
 def run_git(cwd: Path, *args: str) -> subprocess.CompletedProcess[str]:
