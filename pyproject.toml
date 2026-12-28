@@ -216,11 +216,11 @@ exclude = [
 
 [tool.ty.rules]
 invalid-argument-type = "error"
-invalid-return-type = "error"
-invalid-key = "error"
+invalid-explicit-return = "error"
+invalid-typed-dict-key = "error"
 invalid-assignment = "error"
-invalid-method-override = "error"
-unresolved-attribute = "error"
+incompatible-method-override = "error"
+missing-attribute = "error"
 possibly-missing-attribute = "error"
 no-matching-overload = "ignore"
 unused-ignore-comment = "ignore"
