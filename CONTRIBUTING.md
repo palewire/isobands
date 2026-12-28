@@ -60,8 +60,12 @@ To test another GDAL release, create a conda environment with that version
 (for example `gdal=3.10`) and run `make install-test` then `make test`.
 
 Continuous integration uses
-[palewire/setup-gdal](https://github.com/palewire/setup-gdal) to do the same. A
-representative set of GDAL, Python and operating system combinations runs on
+[palewire/setup-gdal](https://github.com/palewire/setup-gdal) v2 to install GDAL
+(from conda-forge, with `bindings: true` for the Python bindings, or from the
+system). The action does not install uv or sync the project: the workflows add
+`astral-sh/setup-uv` and run `uv sync --inexact --active` themselves, and for
+system GDAL they build the bindings with `uv pip install --no-build-isolation`.
+A representative set of GDAL, Python and operating system combinations runs on
 every pull request. The full grid runs only when started by hand from the
 Actions tab (Continuous deployment, Run workflow, grid `full`) and on release
 tags. Nothing runs on a schedule.

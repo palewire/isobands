@@ -16,8 +16,9 @@ BENCHMARK_RESULTS_DIR ?= benchmarks/results
 GDAL_CONFIG_PATH = $(shell command -v "$(GDAL_CONFIG)" 2>/dev/null)
 UV_ENV = UV_NO_ENV_FILE=1 GDAL_CONFIG="$(GDAL_CONFIG_PATH)" PATH="$(dir $(GDAL_CONFIG_PATH)):$$PATH"
 # GDAL is never installed from uv.lock. Bring your own: activate a conda-forge
-# environment that has GDAL (CI does this with palewire/setup-gdal), or run
-# `make install-gdal-binding` to build the Python binding against a system GDAL.
+# environment that has GDAL (CI does this with palewire/setup-gdal v2 and
+# `bindings: true`, then syncs with uv), or run `make install-gdal-binding` to
+# build the Python binding against a system GDAL.
 # When VIRTUAL_ENV is set, uv installs into that environment instead of .venv.
 UV_ACTIVE = $(if $(VIRTUAL_ENV),--active)
 RUN = $(UV_ENV) $(if $(UV_PYTHON),UV_PYTHON=$(UV_PYTHON)) $(UV) run --no-sync $(UV_ACTIVE)
