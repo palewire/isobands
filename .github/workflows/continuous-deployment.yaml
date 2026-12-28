@@ -84,17 +84,29 @@ jobs:
           persist-credentials: false
 
       - id: gdal
-        name: Set up GDAL and the project
-        uses: palewire/setup-gdal@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
+        name: Set up GDAL
+        uses: palewire/setup-gdal@6ca20f9c3a50ee413725f83f599e4f1f3c81db7f # v2.0.0
         with:
           gdal-version: "3.13.2"
+          bindings: true
           python-version: "3.13"
-          uv-version: "0.10.7"
-          uv-sync-args: "--locked --group dev"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.7"
+          enable-cache: false
+
+      - name: Install the project
+        shell: bash
+        env:
+          VIRTUAL_ENV: ${{ steps.gdal.outputs.prefix }}
+          PYTHON_PATH: ${{ steps.gdal.outputs.python-path }}
+        run: uv sync --inexact --active --python "$PYTHON_PATH" --locked --group dev
 
       - name: Run static checks
         env:
-          VIRTUAL_ENV: ${{ steps.gdal.outputs.environment-path }}
+          VIRTUAL_ENV: ${{ steps.gdal.outputs.prefix }}
         run: make check manifest-check
 
   test:
@@ -112,36 +124,61 @@ jobs:
           persist-credentials: false
 
       - id: conda
-        name: Set up conda-forge GDAL and the project
+        name: Set up conda-forge GDAL
         if: matrix.mode == 'conda'
-        uses: palewire/setup-gdal@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
+        uses: palewire/setup-gdal@6ca20f9c3a50ee413725f83f599e4f1f3c81db7f # v2.0.0
         with:
           gdal-version: ${{ matrix.gdal }}
+          bindings: true
           python-version: ${{ matrix.python }}
-          uv-version: "0.10.7"
-          uv-sync-args: "--locked --group test"
 
-      - id: system
-        name: Set up system GDAL and the project
+      - name: Set up system GDAL
         if: matrix.mode == 'system'
-        uses: palewire/setup-gdal/system@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
+        uses: palewire/setup-gdal@6ca20f9c3a50ee413725f83f599e4f1f3c81db7f # v2.0.0
         with:
-          python-version: ${{ matrix.python }}
-          uv-version: "0.10.7"
-          sync: "true"
-          uv-sync-args: "--locked --group test"
+          source: system
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.7"
+          enable-cache: false
+
+      - name: Install the project
+        if: matrix.mode == 'conda'
+        shell: bash
+        env:
+          VIRTUAL_ENV: ${{ steps.conda.outputs.prefix }}
+          PYTHON_PATH: ${{ steps.conda.outputs.python-path }}
+        run: uv sync --inexact --active --python "$PYTHON_PATH" --locked --group test
+
+      - id: system_project
+        name: Build the GDAL bindings and install the project
+        if: matrix.mode == 'system'
+        shell: bash
+        env:
+          PYTHON_VERSION: ${{ matrix.python }}
+        run: |
+          uv venv --python "$PYTHON_VERSION" .venv-gdal
+          uv pip install --python .venv-gdal/bin/python setuptools wheel numpy
+          uv pip install --python .venv-gdal/bin/python --no-build-isolation "gdal==$(gdal-config --version)"
+          VIRTUAL_ENV="$PWD/.venv-gdal" uv sync --inexact --active --python .venv-gdal/bin/python --locked --group test
+          {
+            echo "environment-path=$PWD/.venv-gdal"
+            echo "python-path=$PWD/.venv-gdal/bin/python"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Run tests
         shell: bash
         env:
-          VIRTUAL_ENV: ${{ steps.conda.outputs.environment-path || steps.system.outputs.environment-path }}
+          VIRTUAL_ENV: ${{ steps.conda.outputs.prefix || steps.system_project.outputs.environment-path }}
           UV_NO_ENV_FILE: "1"
         run: uv run --active --no-sync pytest -n 0 -sv
 
       - name: Build wheel, install it, and contour from it
         shell: bash
         env:
-          PYTHON_PATH: ${{ steps.conda.outputs.python-path || steps.system.outputs.python-path }}
+          PYTHON_PATH: ${{ steps.conda.outputs.python-path || steps.system_project.outputs.python-path }}
           UV_NO_ENV_FILE: "1"
         run: |
           uv build --wheel --out-dir dist
@@ -246,17 +283,29 @@ jobs:
           persist-credentials: false
 
       - id: gdal
-        name: Set up GDAL and the project
-        uses: palewire/setup-gdal@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
+        name: Set up GDAL
+        uses: palewire/setup-gdal@6ca20f9c3a50ee413725f83f599e4f1f3c81db7f # v2.0.0
         with:
           gdal-version: "3.13.2"
+          bindings: true
           python-version: "3.13"
-          uv-version: "0.10.7"
-          uv-sync-args: "--locked --group benchmark"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.7"
+          enable-cache: false
+
+      - name: Install the project
+        shell: bash
+        env:
+          VIRTUAL_ENV: ${{ steps.gdal.outputs.prefix }}
+          PYTHON_PATH: ${{ steps.gdal.outputs.python-path }}
+        run: uv sync --inexact --active --python "$PYTHON_PATH" --locked --group benchmark
 
       - name: Run benchmark smoke correctness check
         env:
-          VIRTUAL_ENV: ${{ steps.gdal.outputs.environment-path }}
+          VIRTUAL_ENV: ${{ steps.gdal.outputs.prefix }}
         run: make benchmark-smoke BENCHMARK_REPEATS=1 BENCHMARK_WARMUPS=0
 
   docs:
@@ -270,18 +319,30 @@ jobs:
           persist-credentials: false
 
       - id: gdal
-        name: Set up GDAL and the project
-        uses: palewire/setup-gdal@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
+        name: Set up GDAL
+        uses: palewire/setup-gdal@6ca20f9c3a50ee413725f83f599e4f1f3c81db7f # v2.0.0
         with:
           gdal-version: "3.13.2"
+          bindings: true
           python-version: "3.13"
-          uv-version: "0.10.7"
-          uv-sync-args: "--locked --group docs"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.7"
+          enable-cache: false
+
+      - name: Install the project
+        shell: bash
+        env:
+          VIRTUAL_ENV: ${{ steps.gdal.outputs.prefix }}
+          PYTHON_PATH: ${{ steps.gdal.outputs.python-path }}
+        run: uv sync --inexact --active --python "$PYTHON_PATH" --locked --group docs
 
       - id: build-sphinx-documentation
         name: Build Sphinx documentation
         env:
-          VIRTUAL_ENV: ${{ steps.gdal.outputs.environment-path }}
+          VIRTUAL_ENV: ${{ steps.gdal.outputs.prefix }}
         run: make docs-check
 
   # The one check that branch rules require. It runs even when earlier jobs
@@ -332,13 +393,18 @@ jobs:
     steps:
       - id: gdal
         name: Install matching conda-forge runtime dependencies
-        uses: palewire/setup-gdal@c3b766f25ffa34ac295a063ebb681136c82043d9 # main
+        uses: palewire/setup-gdal@6ca20f9c3a50ee413725f83f599e4f1f3c81db7f # v2.0.0
         with:
           gdal-version: "3.12.2"
+          bindings: true
           python-version: "3.13"
-          uv-version: "0.10.7"
           packages: geopandas numpy pyproj shapely xarray
-          sync: "false"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.10.7"
+          enable-cache: false
 
       - name: Retry clean PyPI install and smoke test
         shell: bash

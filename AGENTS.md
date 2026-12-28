@@ -18,8 +18,10 @@ from gridded data using GDAL.
 
 `isobands` needs GDAL and matching Python bindings from one of the supported
 feature releases (3.10, 3.11, 3.12, or 3.13). GDAL is not in `uv.lock`'s
-installed set: CI gets it from `palewire/setup-gdal` (conda-forge, any version
-and Python), and local work uses an active conda environment with GDAL or
+installed set: CI installs it with `palewire/setup-gdal` v2 (GDAL only, from
+conda-forge or the system; with `bindings: true` it also provides conda Python
+and the bindings) and then installs uv and syncs the project in its own steps.
+Local work uses an active conda environment with GDAL or
 `make install-gdal-binding` against a system GDAL. See `CONTRIBUTING.md`. The
 one `gdal` extra in `pyproject.toml` is only for users who run
 `pip install isobands[gdal]`. The support policy: the four newest GDAL feature
